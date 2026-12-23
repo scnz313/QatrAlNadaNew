@@ -221,7 +221,7 @@ class ReaderSettings {
   final bool useArabicNumerals;
 
   const ReaderSettings({
-    this.themeMode = ReadingThemeMode.parchment,
+    this.themeMode = ReadingThemeMode.dark,
     this.fontFamily = 'Amiri',
     this.fontSize = 21.0,
     this.lineHeight = 1.95,

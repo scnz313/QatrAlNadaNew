@@ -9,38 +9,35 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/utils/book_content_parser.dart';
-import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/islamic_ornaments.dart';
+import '../../core/widgets/agy_primitives.dart';
 import '../../data/book_catalog.dart';
 import '../../data/models/book_models.dart';
 import '../../state/providers.dart';
-import '../chapters/toc_sheet_and_screen.dart';
 import 'widgets/editorial_info_sheet.dart';
 import 'widgets/highlight_note_dialog.dart';
 import 'widgets/matn_card.dart';
 import 'widgets/reader_settings_sheet.dart';
 import 'widgets/related_sections_card.dart';
 
-/// The centerpiece immersive Arabic reading experience of Qatr al-Nada v3.0.
-///
-/// Features:
-/// - True RTL horizontal page-turning across all 90 chapters via [PageView]
-/// - Tap-to-toggle distraction-free reading chrome
-/// - Live top hairline progress bar & automatic position restoration
-/// - Verified Bulaq-inspired rubricated [MatnCard] distinction + Matn-only revision mode
-/// - Optional tashkeel toggle, 4 themes, 4 bundled offline Arabic fonts, margins & spacing
-/// - Long-press / tap margin action for highlighting (3 ink tones), notes, & copy with citation
-/// - Optional shaping-safe search-query word highlighting when opened from Search
+/// Pure Google Antigravity Mobile-style Reader (`dashboard.jpg` right / `hero.jpg` / `fold.jpg`):
+/// - Minimal header: circular back button, single truncated title, circular `...` menu button
+/// - Uninterrupted obsidian/white reading canvas with quiet 2.5px Matn rule
+/// - Floating bottom pill dock (`Prev · 3/90 · 57% · Next · Aa`) instead of bulky bar
+/// - Supports embedded mode for side-by-side tablet/foldable split views!
 class ReaderScreen extends ConsumerStatefulWidget {
   final int initialChapterIndex;
   final String? highlightQuery;
   final bool openInMatnOnlyMode;
+  final bool embedded;
+  final ValueChanged<int>? onChapterChanged;
 
   const ReaderScreen({
     super.key,
     required this.initialChapterIndex,
     this.highlightQuery,
     this.openInMatnOnlyMode = false,
+    this.embedded = false,
+    this.onChapterChanged,
   });
 
   @override
@@ -70,10 +67,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         }
       }
       final savedOffsets = ref.read(readingProgressProvider).chapterOffsets;
-      final savedFraction = ref.read(readingProgressProvider).lastChapterIndex ==
-              _currentIndex
-          ? ref.read(readingProgressProvider).lastChapterFraction
-          : 0.0;
+      final savedFraction =
+          ref.read(readingProgressProvider).lastChapterIndex == _currentIndex
+              ? ref.read(readingProgressProvider).lastChapterFraction
+              : 0.0;
       ref.read(readingProgressProvider.notifier).recordPosition(
             chapterIndex: _currentIndex,
             offset: savedOffsets[_currentIndex] ?? 0.0,
@@ -87,21 +84,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant ReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialChapterIndex != widget.initialChapterIndex &&
+        widget.initialChapterIndex != _currentIndex) {
+      _jumpToChapter(
+        widget.initialChapterIndex,
+        highlightQuery: widget.highlightQuery,
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
   }
 
-  void _jumpToChapter(int index) {
+  void _jumpToChapter(int index, {String? highlightQuery}) {
     final chapters = ref.read(chaptersProvider).valueOrNull;
     if (chapters == null || index < 0 || index >= chapters.length) return;
     setState(() {
       _currentIndex = index;
       _chapterFraction = 0.0;
-      _activeHighlightQuery = null;
+      _activeHighlightQuery = highlightQuery;
       _chromeVisible = true;
     });
-    _pageController.jumpToPage(index);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(index);
+    }
     final savedOffsets = ref.read(readingProgressProvider).chapterOffsets;
     ref.read(readingProgressProvider.notifier).recordPosition(
           chapterIndex: index,
@@ -109,6 +120,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           fraction: 0.0,
         );
     ref.read(readingHistoryProvider.notifier).recordVisit(index);
+    widget.onChapterChanged?.call(index);
   }
 
   void _handlePageChanged(int index) {
@@ -117,13 +129,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _chapterFraction = 0.0;
       _activeHighlightQuery = null;
     });
-    ref.read(readingHistoryProvider.notifier).recordVisit(index);
     final offsets = ref.read(readingProgressProvider).chapterOffsets;
     ref.read(readingProgressProvider.notifier).recordPosition(
           chapterIndex: index,
           offset: offsets[index] ?? 0.0,
           fraction: 0.0,
         );
+    ref.read(readingHistoryProvider.notifier).recordVisit(index);
+    widget.onChapterChanged?.call(index);
   }
 
   @override
@@ -132,406 +145,396 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final chaptersAsync = ref.watch(chaptersProvider);
     final settings = ref.watch(readerSettingsProvider);
     final bookmarks = ref.watch(bookmarksProvider);
+    final progress = ref.watch(readingProgressProvider);
     final useAr = settings.useArabicNumerals;
 
     return Scaffold(
       backgroundColor: p.canvas,
       body: chaptersAsync.when(
-        loading: () => const AppLoadingState(),
-        error: (_, __) => AppEmptyState(
+        loading: () => const AgyLoadingState(),
+        error: (_, __) => AgyEmptyState(
           icon: Icons.error_outline_rounded,
           title: 'تعذّر فتح الفصل',
-          message: 'يرجى العودة والمحاولة مجدداً.',
-          actionLabel: 'رجوع',
-          onAction: () => Navigator.of(context).pop(),
+          message: 'يرجى المحاولة مجدداً.',
+          actionLabel: widget.embedded ? null : 'رجوع',
+          onAction:
+              widget.embedded ? null : () => Navigator.of(context).pop(),
         ),
         data: (chapters) {
           final safeIdx = _currentIndex.clamp(0, chapters.length - 1);
           final chapter = chapters[safeIdx];
-          final part = BookCatalog.partForChapterId(chapter.id);
           final isBookmarked =
               bookmarks.any((b) => b.chapterIndex == chapter.index);
+          final isCompleted = progress.completedChapters.contains(chapter.index);
 
-          return PaperTextureBackground(
-            enabled: settings.showPaperTexture,
-            child: Stack(
-              children: [
-                // Horizontal RTL PageView for physical Arabic book feel
-                GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => setState(() => _chromeVisible = !_chromeVisible),
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: chapters.length,
-                    onPageChanged: _handlePageChanged,
-                    itemBuilder: (context, idx) {
-                      return _ChapterPage(
-                        chapter: chapters[idx],
-                        allChapters: chapters,
-                        settings: settings,
-                        highlightQuery:
-                            idx == safeIdx ? _activeHighlightQuery : null,
-                        onProgressChanged: (offset, fraction) {
-                          if (idx == _currentIndex && mounted) {
-                            if ((_chapterFraction - fraction).abs() > 0.01) {
-                              setState(() => _chapterFraction = fraction);
-                            }
-                          }
-                        },
-                        onNavigateChapter: _jumpToChapter,
-                        onToggleChrome: () =>
-                            setState(() => _chromeVisible = !_chromeVisible),
-                      );
+          return Stack(
+            children: [
+              // Horizontal RTL PageView (natural Arabic book flipping)
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => setState(() => _chromeVisible = !_chromeVisible),
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: chapters.length,
+                  onPageChanged: _handlePageChanged,
+                  itemBuilder: (context, idx) => _ChapterPage(
+                    chapter: chapters[idx],
+                    allChapters: chapters,
+                    settings: settings,
+                    highlightQuery:
+                        idx == safeIdx ? _activeHighlightQuery : null,
+                    onProgressChanged: (offset, fraction) {
+                      if (idx == _currentIndex &&
+                          mounted &&
+                          (_chapterFraction - fraction).abs() > 0.01) {
+                        setState(() => _chapterFraction = fraction);
+                      }
                     },
+                    onNavigateChapter: _jumpToChapter,
                   ),
                 ),
+              ),
 
-                // Top hairline reading progress indicator (always subtly visible)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: LinearProgressIndicator(
-                      value: _chapterFraction.clamp(0.0, 1.0),
-                      minHeight: 2.5,
-                      backgroundColor: Colors.transparent,
-                      color: p.brassAccent.withValues(alpha: 0.85),
-                    ),
+              // Minimal top hairline progress bar
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: LinearProgressIndicator(
+                    value: _chapterFraction.clamp(0.0, 1.0),
+                    minHeight: 2,
+                    backgroundColor: Colors.transparent,
+                    color: p.accent,
                   ),
                 ),
+              ),
 
-                // Floating Top App Bar (slides cleanly away in distraction-free mode)
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  top: _chromeVisible ? 0 : -110,
-                  left: 0,
-                  right: 0,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 180),
-                    opacity: _chromeVisible ? 1 : 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated,
-                        border: Border(
-                          bottom: BorderSide(color: p.hairline, width: 1),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: p.isDark ? 0.28 : 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: SafeArea(
-                        bottom: false,
-                        child: SizedBox(
-                          height: 58,
-                          child: Row(
-                            children: [
-                              IconButton(
-                                tooltip: 'رجوع',
-                                onPressed: () => Navigator.of(context).pop(),
-                                icon: const Icon(Icons.arrow_back_rounded),
-                              ),
-                              Expanded(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(10),
-                                  onTap: () => showTableOfContentsSheet(
-                                    context: context,
-                                    currentChapterIndex: safeIdx,
-                                    onSelectChapter: _jumpToChapter,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 6,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          chapter.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontFamily: AppTypography
-                                                .classicReadingFont,
-                                            fontSize: 16.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: p.ink,
-                                          ),
-                                        ),
-                                        Text(
-                                          part.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontFamily: AppTypography.uiFont,
-                                            fontSize: 11,
-                                            color: p.inkSubtle,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: isBookmarked
-                                    ? 'إزالة العلامة المرجعية'
-                                    : 'حفظ علامة مرجعية',
-                                onPressed: () {
-                                  final snippet = chapter.paragraphs.isNotEmpty
-                                      ? chapter.paragraphs.first
-                                          .split(' ')
-                                          .take(18)
-                                          .join(' ')
-                                      : chapter.title;
-                                  ref
-                                      .read(bookmarksProvider.notifier)
-                                      .toggleBookmark(
-                                        chapterIndex: chapter.index,
-                                        snippet: snippet,
-                                      );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isBookmarked
-                                            ? 'أُزيلت العلامة المرجعية'
-                                            : 'حُفظ الفصل في العلامات المرجعية',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                icon: Icon(
-                                  isBookmarked
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_outline_rounded,
-                                  color: isBookmarked ? p.brassAccent : p.ink,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'عن النص والتوثيق',
-                                onPressed: () =>
-                                    showEditorialInfoSheet(context),
-                                icon: Icon(
-                                  Icons.info_outline_rounded,
-                                  color: p.inkMuted,
-                                  size: 21,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+              // Minimal Top Header (`<   Chapter title   ...` from `dashboard.jpg` right!)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                top: _chromeVisible ? 0 : -96,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 160),
+                  opacity: _chromeVisible ? 1 : 0,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: p.canvas,
+                      border: Border(
+                        bottom: BorderSide(color: p.divider, width: 0.75),
                       ),
                     ),
-                  ),
-                ),
-
-                // Floating Bottom Reader Dock
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  bottom: _chromeVisible ? 0 : -110,
-                  left: 0,
-                  right: 0,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 180),
-                    opacity: _chromeVisible ? 1 : 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated,
-                        border: Border(
-                          top: BorderSide(color: p.hairline, width: 1),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: p.isDark ? 0.32 : 0.06),
-                            blurRadius: 12,
-                            offset: const Offset(0, -2),
-                          ),
-                        ],
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
-                          ),
-                          child: Row(
-                            children: [
-                              _DockButton(
-                                icon: Icons.format_list_bulleted_rounded,
-                                label: 'الفهرس',
-                                onTap: () => showTableOfContentsSheet(
-                                  context: context,
-                                  currentChapterIndex: safeIdx,
-                                  onSelectChapter: _jumpToChapter,
-                                ),
-                              ),
-                              _DockButton(
-                                icon: Icons.auto_awesome_mosaic_outlined,
-                                label: settings.matnOnlyMode
-                                    ? 'المتن والشرح'
-                                    : 'المتن فقط',
-                                active: settings.matnOnlyMode,
-                                onTap: () => ref
-                                    .read(readerSettingsProvider.notifier)
-                                    .toggleMatnOnlyMode(),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${ArabicTextUtils.formatNumber(chapter.id, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(chapters.length, useArabicIndic: useAr)}',
-                                      style: TextStyle(
-                                        fontFamily: AppTypography.uiFont,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: p.dewInk,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${ArabicTextUtils.formatNumber((_chapterFraction * 100).round(), useArabicIndic: useAr)}٪',
-                                      style: TextStyle(
-                                        fontFamily: AppTypography.uiFont,
-                                        fontSize: 10.5,
-                                        color: p.inkSubtle,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              _DockButton(
-                                icon: Icons.text_fields_rounded,
-                                label: 'الخط',
-                                onTap: () => showReaderSettingsSheet(context),
-                              ),
-                              _DockButton(
-                                icon: Icons.fullscreen_rounded,
-                                label: 'تركيز',
-                                onTap: () =>
-                                    setState(() => _chromeVisible = false),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Subtle restore hint pill when chrome is hidden
-                if (!_chromeVisible)
-                  Positioned(
-                    bottom: 18,
-                    left: 0,
-                    right: 0,
                     child: SafeArea(
-                      child: Center(
-                        child: Material(
-                          color: p.surfaceElevated.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(999),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: () => setState(() => _chromeVisible = true),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 7,
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            if (!widget.embedded) ...[
+                              AgyCircleButton(
+                                icon: Icons.arrow_back_rounded,
+                                tooltip: 'رجوع',
+                                size: 36,
+                                onPressed: () => Navigator.of(context).pop(),
                               ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: p.hairline),
+                              const SizedBox(width: 12),
+                            ],
+                            Expanded(
+                              child: Text(
+                                chapter.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.uiFont,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.ink,
+                                ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.menu_open_rounded,
-                                    size: 16,
-                                    color: p.dewInk,
+                            ),
+                            const SizedBox(width: 8),
+                            // Overflow Menu (`...`) matching `dashboard.jpg` right popover
+                            PopupMenuButton<String>(
+                              tooltip: 'خيارات',
+                              onSelected: (action) => _handleMenuAction(
+                                action,
+                                chapter,
+                                isBookmarked,
+                              ),
+                              offset: const Offset(0, 44),
+                              child: AbsorbPointer(
+                                child: AgyCircleButton(
+                                  icon: Icons.more_horiz_rounded,
+                                  tooltip: 'خيارات',
+                                  size: 36,
+                                  onPressed: () {},
+                                ),
+                              ),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'bookmark',
+                                  child: _menuRow(
+                                    p,
+                                    isBookmarked
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_outline_rounded,
+                                    isBookmarked
+                                        ? 'إزالة العلامة المرجعية'
+                                        : 'حفظ علامة مرجعية',
+                                    color: isBookmarked ? p.dotOrange : p.ink,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'إظهار الشريط · ${ArabicTextUtils.formatNumber(chapter.id, useArabicIndic: useAr)}/${ArabicTextUtils.formatNumber(chapters.length, useArabicIndic: useAr)}',
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.uiFont,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.inkMuted,
+                                ),
+                                PopupMenuItem(
+                                  value: 'matn_only',
+                                  child: _menuRow(
+                                    p,
+                                    Icons.subject_rounded,
+                                    settings.matnOnlyMode
+                                        ? 'عرض المتن والشرح'
+                                        : 'عرض المتن فقط',
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'tashkeel',
+                                  child: _menuRow(
+                                    p,
+                                    Icons.text_format_rounded,
+                                    settings.showTashkeel
+                                        ? 'إخفاء التشكيل'
+                                        : 'إظهار التشكيل',
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'completed',
+                                  child: _menuRow(
+                                    p,
+                                    isCompleted
+                                        ? Icons.check_circle_rounded
+                                        : Icons.check_circle_outline_rounded,
+                                    isCompleted
+                                        ? 'إلغاء علامة «مقروء»'
+                                        : 'وضع علامة «مقروء»',
+                                    color: isCompleted ? p.dotGreen : p.ink,
+                                  ),
+                                ),
+                                const PopupMenuDivider(),
+                                PopupMenuItem(
+                                  value: 'display',
+                                  child: _menuRow(
+                                    p,
+                                    Icons.tune_rounded,
+                                    'إعدادات العرض والخط',
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'editorial',
+                                  child: _menuRow(
+                                    p,
+                                    Icons.info_outline_rounded,
+                                    'منهج عرض النص',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Signature Floating Bottom Pill (`fold.jpg` right `4/4 steps` pill)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                bottom: _chromeVisible ? 0 : -110,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 160),
+                  opacity: _chromeVisible ? 1 : 0,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            decoration: BoxDecoration(
+                              color: p.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: p.border, width: 1),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black
+                                      .withValues(alpha: p.isDark ? 0.45 : 0.08),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'الفصل السابق',
+                                  onPressed: safeIdx > 0
+                                      ? () => _jumpToChapter(safeIdx - 1)
+                                      : null,
+                                  icon: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 18,
+                                    color: safeIdx > 0 ? p.ink : p.inkSubtle,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () =>
+                                        showReaderSettingsSheet(context),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          AgyStatusDot(
+                                            color: isCompleted
+                                                ? p.dotGreen
+                                                : p.accent,
+                                            size: 6,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            '${ArabicTextUtils.formatNumber(chapter.id, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(chapters.length, useArabicIndic: useAr)}',
+                                            style: TextStyle(
+                                              fontFamily: AppTypography.uiFont,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: p.ink,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            '${ArabicTextUtils.formatNumber((_chapterFraction * 100).round(), useArabicIndic: useAr)}٪',
+                                            style: TextStyle(
+                                              fontFamily: AppTypography.uiFont,
+                                              fontSize: 12,
+                                              color: p.inkMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                IconButton(
+                                  tooltip: 'إعدادات العرض',
+                                  onPressed: () =>
+                                      showReaderSettingsSheet(context),
+                                  icon: Icon(
+                                    Icons.text_fields_rounded,
+                                    size: 18,
+                                    color: p.ink,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'الفصل التالي',
+                                  onPressed: safeIdx < chapters.length - 1
+                                      ? () => _jumpToChapter(safeIdx + 1)
+                                      : null,
+                                  icon: Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: safeIdx < chapters.length - 1
+                                        ? p.ink
+                                        : p.inkSubtle,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
+            ],
           );
         },
       ),
     );
   }
-}
 
-class _DockButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _DockButton({
-    required this.icon,
-    required this.label,
-    this.active = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final fg = active ? p.dewInk : p.inkMuted;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? p.dewWash : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+  Widget _menuRow(AgyPalette p, IconData icon, String label, {Color? color}) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color ?? p.inkMuted),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 13.5,
+            color: p.ink,
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 20, color: fg),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTypography.uiFont,
-                fontSize: 10.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: fg,
-              ),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
+  }
+
+  void _handleMenuAction(
+    String action,
+    BookChapter chapter,
+    bool isBookmarked,
+  ) {
+    switch (action) {
+      case 'bookmark':
+        final snippet = chapter.paragraphs.isNotEmpty
+            ? chapter.paragraphs.first.split(' ').take(18).join(' ')
+            : chapter.title;
+        ref.read(bookmarksProvider.notifier).toggleBookmark(
+              chapterIndex: chapter.index,
+              snippet: snippet,
+            );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isBookmarked ? 'أُزيلت العلامة المرجعية' : 'حُفظ في العلامات',
+            ),
+          ),
+        );
+        break;
+      case 'matn_only':
+        ref.read(readerSettingsProvider.notifier).toggleMatnOnlyMode();
+        break;
+      case 'tashkeel':
+        ref.read(readerSettingsProvider.notifier).toggleTashkeel();
+        break;
+      case 'completed':
+        ref
+            .read(readingProgressProvider.notifier)
+            .toggleChapterCompleted(chapter.index);
+        break;
+      case 'display':
+        showReaderSettingsSheet(context);
+        break;
+      case 'editorial':
+        showEditorialInfoSheet(context);
+        break;
+    }
   }
 }
 
@@ -542,7 +545,6 @@ class _ChapterPage extends ConsumerStatefulWidget {
   final String? highlightQuery;
   final void Function(double offset, double fraction) onProgressChanged;
   final ValueChanged<int> onNavigateChapter;
-  final VoidCallback onToggleChrome;
 
   const _ChapterPage({
     required this.chapter,
@@ -551,7 +553,6 @@ class _ChapterPage extends ConsumerStatefulWidget {
     this.highlightQuery,
     required this.onProgressChanged,
     required this.onNavigateChapter,
-    required this.onToggleChrome,
   });
 
   @override
@@ -639,9 +640,9 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
           s.horizontalMargin,
-          90, // Clear top floating bar comfortably
+          78,
           s.horizontalMargin,
-          104, // Clear bottom floating dock comfortably
+          96,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -651,110 +652,53 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Authentic Classical Chapter Header
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.brassWash,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: p.brassAccent.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Text(
-                      'الباب ${ArabicTextUtils.formatNumber(part.number, useArabicIndic: useAr)}  ·  ${part.title}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: p.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 Text(
-                  ch.title,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.classicalHeading(
-                    fontSize: (s.fontSize + 7).clamp(24, 38),
-                    color: p.ink,
-                    height: 1.4,
+                  '${part.title}  ·  ${ArabicTextUtils.formatReadingTime(ch.wordCount, useArabicIndic: useAr)}',
+                  style: TextStyle(
+                    fontFamily: AppTypography.uiFont,
+                    fontSize: 12,
+                    color: p.inkSubtle,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'الفصل ${ArabicTextUtils.formatNumber(ch.id, useArabicIndic: useAr)} من ${ArabicTextUtils.formatNumber(widget.allChapters.length, useArabicIndic: useAr)}',
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12,
-                        color: p.inkSubtle,
-                      ),
-                    ),
-                    Text(
-                      '  ·  ',
-                      style: TextStyle(color: p.brassAccent, fontSize: 12),
-                    ),
-                    Text(
-                      ArabicTextUtils.formatReadingTime(
-                        ch.wordCount,
-                        useArabicIndic: useAr,
-                      ),
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12,
-                        color: p.inkSubtle,
-                      ),
-                    ),
-                  ],
+                Text(
+                  ch.title,
+                  style: AppTypography.classicalHeading(
+                    fontSize: (s.fontSize + 7).clamp(24, 36),
+                    color: p.ink,
+                    height: 1.35,
+                  ),
                 ),
-                const OrnamentalRule(padding: EdgeInsets.symmetric(vertical: 20)),
+                const SizedBox(height: 18),
+                Divider(color: p.divider, height: 1),
+                const SizedBox(height: 22),
 
-                // Search highlight banner when opened from SearchScreen
                 if (widget.highlightQuery != null &&
                     widget.highlightQuery!.isNotEmpty) ...[
                   Container(
                     margin: const EdgeInsets.only(bottom: 18),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                      horizontal: 12,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: p.searchMatchBg.withValues(alpha: 0.35),
+                      color: p.accentSoft,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: p.brassAccent.withValues(alpha: 0.45),
+                        color: p.accent.withValues(alpha: 0.3),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.search_rounded, size: 17, color: p.ink),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'تم تمييز نتائج البحث عن «${widget.highlightQuery}»',
-                            style: TextStyle(
-                              fontFamily: AppTypography.uiFont,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: p.ink,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'تم تمييز نتائج البحث عن «${widget.highlightQuery}»',
+                      style: TextStyle(
+                        fontFamily: AppTypography.uiFont,
+                        fontSize: 12.5,
+                        color: p.ink,
+                      ),
                     ),
                   ),
                 ],
 
-                // Matn Section (always distinguished when verified!)
                 if (matnParas.isNotEmpty)
                   MatnCard(
                     highlighted: s.highlightMatn,
@@ -765,7 +709,9 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                           paragraphIndex: i,
                           rawText: matnParas[i],
                           isMatn: true,
-                          highlightEntry: highlights.cast<HighlightEntry?>().firstWhere(
+                          highlightEntry: highlights
+                              .cast<HighlightEntry?>()
+                              .firstWhere(
                                 (h) =>
                                     h?.chapterIndex == ch.index &&
                                     h?.paragraphIndex == i,
@@ -775,42 +721,28 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                     ],
                   ),
 
-                // Matn-only empty fallback when a section continues Sharḥ directly
                 if (s.matnOnlyMode && matnParas.isEmpty)
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: p.surface,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      border: Border.all(color: p.hairline),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.border),
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.auto_stories_outlined,
-                            size: 28, color: p.brassAccent),
-                        const SizedBox(height: 10),
                         Text(
                           'هذا الفصل يتابع الشرح دون متنٍ مستقل في أوله',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: AppTypography.uiFont,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
                             color: p.ink,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'يمكنك إيقاف وضع «المتن فقط» لقراءة شرح ابن هشام الكامل لهذا الفصل.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 13,
-                            color: p.inkMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        FilledButton.tonal(
+                        const SizedBox(height: 12),
+                        OutlinedButton(
                           onPressed: () => ref
                               .read(readerSettingsProvider.notifier)
                               .toggleMatnOnlyMode(),
@@ -820,29 +752,18 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                     ),
                   ),
 
-                // Sharh Section
                 if (!s.matnOnlyMode && sharhParas.isNotEmpty) ...[
                   if (matnParas.isNotEmpty && s.highlightMatn)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 14,
-                            height: 2,
-                            color: p.dewInk.withValues(alpha: 0.65),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'الشَّرْح',
-                            style: TextStyle(
-                              fontFamily: AppTypography.uiFont,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: p.dewInk,
-                            ),
-                          ),
-                        ],
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'الشرح',
+                        style: TextStyle(
+                          fontFamily: AppTypography.uiFont,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.inkSubtle,
+                        ),
                       ),
                     ),
                   for (int j = 0; j < sharhParas.length; j++)
@@ -851,7 +772,9 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                       paragraphIndex: matnParas.length + j,
                       rawText: sharhParas[j],
                       isMatn: false,
-                      highlightEntry: highlights.cast<HighlightEntry?>().firstWhere(
+                      highlightEntry: highlights
+                          .cast<HighlightEntry?>()
+                          .firstWhere(
                             (h) =>
                                 h?.chapterIndex == ch.index &&
                                 h?.paragraphIndex == matnParas.length + j,
@@ -860,7 +783,6 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                     ),
                 ],
 
-                // Footer navigation & related sections
                 RelatedSectionsCard(
                   currentChapter: ch,
                   allChapters: widget.allChapters,
@@ -895,9 +817,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       fontFamily: s.fontFamily,
       fontSize: isMatn ? s.fontSize + 0.5 : s.fontSize,
       lineHeight: s.lineHeight,
-      color: isMatn && s.highlightMatn
-          ? (p.isDark ? p.ink : const Color(0xFF2B1C16))
-          : p.ink,
+      color: p.ink,
       fontWeight: isMatn && s.highlightMatn ? FontWeight.w700 : FontWeight.w400,
     );
 
@@ -905,29 +825,27 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         ? TextAlign.center
         : (s.justifyText ? TextAlign.justify : TextAlign.right);
 
-    final Widget textWidget;
-    if (widget.highlightQuery != null && widget.highlightQuery!.isNotEmpty) {
-      textWidget = Text.rich(
-        TextSpan(
-          children: ArabicTextUtils.buildHighlightedSpans(
-            text: display,
-            query: widget.highlightQuery!,
-            baseStyle: baseStyle,
-            highlightStyle: baseStyle.copyWith(
-              backgroundColor: p.searchMatchBg,
-              color: p.searchMatchInk,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        textAlign: textAlign,
-      );
-    } else {
-      textWidget = Text(display, style: baseStyle, textAlign: textAlign);
-    }
+    final Widget textWidget =
+        (widget.highlightQuery != null && widget.highlightQuery!.isNotEmpty)
+            ? Text.rich(
+                TextSpan(
+                  children: ArabicTextUtils.buildHighlightedSpans(
+                    text: display,
+                    query: widget.highlightQuery!,
+                    baseStyle: baseStyle,
+                    highlightStyle: baseStyle.copyWith(
+                      backgroundColor: p.searchMatchBg,
+                      color: p.searchMatchInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                textAlign: textAlign,
+              )
+            : Text(display, style: baseStyle, textAlign: textAlign);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isMatn ? 10 : 18),
+      padding: EdgeInsets.only(bottom: isMatn ? 8 : 18),
       child: GestureDetector(
         onLongPress: () => _openAnnotationSheet(
           paragraphIndex,
@@ -937,139 +855,70 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Stack(
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: highlightEntry != null || isVerseLike
-                        ? const EdgeInsets.fromLTRB(12, 8, 16, 8)
-                        : EdgeInsets.zero,
-                    decoration: BoxDecoration(
-                      color: highlightEntry != null
-                          ? p.highlightColorFor(highlightEntry.colorToken)
-                          : isVerseLike
-                              ? p.surfaceSunken.withValues(alpha: 0.45)
-                              : null,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: textWidget,
-                  ),
-                  if (isVerseLike && highlightEntry == null)
-                    Positioned(
-                      top: 0,
-                      bottom: 0,
-                      right: 0,
-                      width: 3,
-                      child: ColoredBox(
-                        color: p.brassAccent.withValues(alpha: 0.6),
-                      ),
-                    ),
-                ],
+            Container(
+              padding: highlightEntry != null || isVerseLike
+                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                  : EdgeInsets.zero,
+              decoration: BoxDecoration(
+                color: highlightEntry != null
+                    ? p.highlightColorFor(highlightEntry.colorToken)
+                    : isVerseLike
+                        ? p.surface
+                        : null,
+                borderRadius: BorderRadius.circular(10),
               ),
+              child: textWidget,
             ),
             if (highlightEntry?.note != null &&
                 highlightEntry!.note!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => _openAnnotationSheet(
-                      paragraphIndex,
-                      rawText,
-                      highlightEntry,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: p.hairline, width: 0.8),
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            top: 0,
-                            bottom: 0,
-                            right: 0,
-                            width: 3,
-                            child: ColoredBox(
-                              color: p.highlightSwatchFor(
-                                highlightEntry.colorToken,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 15, 8),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.edit_note_rounded,
-                                  size: 16,
-                                  color: p.highlightSwatchFor(
-                                    highlightEntry.colorToken,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    highlightEntry.note!,
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.uiFont,
-                                      fontSize: 12.5,
-                                      color: p.inkMuted,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            // Subtle unobtrusive quick-annotate bar on non-matn/matn tail for discoverability
-            if (paragraphIndex == 0 && highlightEntry == null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _openAnnotationSheet(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _openAnnotationSheet(
                     paragraphIndex,
                     rawText,
                     highlightEntry,
                   ),
-                  style: TextButton.styleFrom(
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: Icon(
-                    Icons.border_color_outlined,
-                    size: 13,
-                    color: p.inkSubtle.withValues(alpha: 0.72),
-                  ),
-                  label: Text(
-                    'تظليل / حاشية',
-                    style: TextStyle(
-                      fontFamily: AppTypography.uiFont,
-                      fontSize: 10.5,
-                      color: p.inkSubtle.withValues(alpha: 0.8),
+                    decoration: BoxDecoration(
+                      color: p.surfaceElevated,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: p.border, width: 0.8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: AgyStatusDot(
+                            color: p.highlightSwatchFor(
+                              highlightEntry.colorToken,
+                            ),
+                            size: 6,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            highlightEntry.note!,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12.5,
+                              color: p.inkMuted,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            if (highlightEntry == null && paragraphIndex > 0)
-              // Allow copy/annotate cleanly via long-press (zero visual clutter)
-              const SizedBox.shrink(),
           ],
         ),
       ),
@@ -1097,7 +946,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
               note: note,
             );
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حُفظ التظليل في مكتبتك')),
+          const SnackBar(content: Text('حُفظ التظليل والملاحظة')),
         );
       },
       onDelete: existing != null

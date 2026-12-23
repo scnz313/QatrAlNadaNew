@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_colors.dart';
-import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_typography.dart';
-import '../../../core/widgets/islamic_ornaments.dart';
 
-/// Authentic Bulaq-Press-inspired container for Ibn Hishām's concise original *Matn*.
+/// Restrained Antigravity-style callout block distinguishing Ibn Hishām's original *Matn*.
+/// Uses a quiet tonal fill and razor-thin neutral vertical rule instead of loud colored boxes.
 class MatnCard extends StatelessWidget {
   final List<Widget> children;
   final bool highlighted;
@@ -26,62 +25,41 @@ class MatnCard extends StatelessWidget {
       );
     }
 
-    final radius = BorderRadius.circular(AppSpacing.radiusMd);
+    final radius = BorderRadius.circular(12);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      padding: const EdgeInsets.only(bottom: 22),
       child: ClipRRect(
         borderRadius: radius,
         child: Container(
           decoration: BoxDecoration(
-            color: p.matnWash,
+            color: p.matnSurface,
             borderRadius: radius,
-            border: Border.all(
-              color: p.matnBorder.withValues(alpha: 0.7),
-              width: 1,
-            ),
+            border: Border.all(color: p.border, width: 0.8),
           ),
           child: Stack(
             children: [
-              // Rubricated right manuscript bar (RTL start edge)
               Positioned(
                 top: 0,
                 bottom: 0,
                 right: 0,
-                width: 4,
-                child: ColoredBox(color: p.matnRubric),
+                width: 2.5,
+                child: ColoredBox(color: p.accent),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 20, 18),
+                padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        GeometricRosette(
-                          size: 11,
-                          color: p.matnRubric,
-                          strokeWidth: 1.1,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'المَتْن  ·  أَصْلُ قَطْرِ النَّدَى',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.matnRubric,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Container(
-                            height: 0.7,
-                            color: p.matnBorder.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'المتن',
+                      style: TextStyle(
+                        fontFamily: AppTypography.uiFont,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: p.inkMuted,
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     ...children,
                   ],
                 ),

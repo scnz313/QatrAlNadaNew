@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
-import '../../core/design/app_spacing.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/utils/arabic_text_utils.dart';
-import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/arabic_card.dart';
-import '../../core/widgets/islamic_ornaments.dart';
-import '../../core/widgets/section_header.dart';
+import '../../core/widgets/agy_primitives.dart';
 import '../../data/book_catalog.dart';
 import '../../data/models/book_models.dart';
 import '../../state/providers.dart';
 
-/// Diacritic-insensitive, hamza-normalized full-text search across Matn, Sharh, and Titles.
+/// Pure Antigravity Mobile-style Search page: circular back button + pill search bar,
+/// segmented scope pills, flat result rows with subtle blue match highlights.
 class SearchScreen extends ConsumerStatefulWidget {
   final void Function(int chapterIndex, {String? highlightQuery}) onOpenChapter;
 
@@ -55,455 +51,352 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final p = context.palette;
     final chaptersAsync = ref.watch(chaptersProvider);
     final recentSearches = ref.watch(recentSearchesProvider);
-    final settings = ref.watch(readerSettingsProvider);
-    final useAr = settings.useArabicNumerals;
+    final useAr = ref.watch(readerSettingsProvider).useArabicNumerals;
 
-    return PaperTextureBackground(
-      enabled: settings.showPaperTexture,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSpacing.maxShellContentWidth,
-          ),
-          child: Column(
-            children: [
-              // Sticky Search Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'البحث في الكتاب',
+    return Scaffold(
+      backgroundColor: p.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Minimal header with circular back button + pill search input
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Row(
+                children: [
+                  AgyCircleButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'رجوع',
+                    size: 38,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (v) => setState(() => _activeQuery = v.trim()),
+                      onSubmitted: (v) => _applyQuery(v, saveToHistory: true),
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
                         color: p.ink,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'بحث ذكي يتجاهل التشكيل ويوحّد الهمزات تلقائياً',
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12.5,
-                        color: p.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (val) => setState(() => _activeQuery = val.trim()),
-                      onSubmitted: (val) => _applyQuery(val, saveToHistory: true),
                       decoration: InputDecoration(
-                        hintText: 'ابحث في المتن أو الشرح أو العناوين...',
-                        prefixIcon: Icon(Icons.search_rounded, color: p.dewInk),
+                        hintText: 'ابحث في المتن أو الشرح...',
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          size: 19,
+                          color: p.inkMuted,
+                        ),
                         suffixIcon: _activeQuery.isNotEmpty
                             ? IconButton(
-                                tooltip: 'مسح البحث',
+                                tooltip: 'مسح',
                                 onPressed: () => _applyQuery(''),
                                 icon: Icon(
-                                  Icons.clear_rounded,
-                                  color: p.inkSubtle,
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: p.inkMuted,
                                 ),
                               )
                             : null,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: SearchScope.values.map((scope) {
-                          final selected = _scope == scope;
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: ChoiceChip(
-                              label: Text(scope.labelAr),
-                              selected: selected,
-                              onSelected: (_) => setState(() => _scope = scope),
-                              selectedColor: p.dewInk,
-                              backgroundColor: p.surface,
-                              showCheckmark: false,
-                              side: BorderSide(
-                                color: selected ? p.dewInk : p.hairline,
-                              ),
-                              labelStyle: TextStyle(
-                                fontFamily: AppTypography.uiFont,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: selected ? p.onDewInk : p.ink,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 6),
-              const Divider(height: 1),
-
-              Expanded(
-                child: chaptersAsync.when(
-                  loading: () => const AppLoadingState(),
-                  error: (_, __) => AppEmptyState(
-                    icon: Icons.error_outline_rounded,
-                    title: 'تعذّر البحث الآن',
-                    message: 'يرجى إعادة تحميل نص الكتاب.',
-                    actionLabel: 'إعادة المحاولة',
-                    onAction: () => ref.invalidate(chaptersProvider),
-                  ),
-                  data: (chapters) {
-                    if (_activeQuery.isEmpty) {
-                      return _buildDiscoveryState(
-                        context,
-                        ref,
-                        recentSearches,
-                      );
-                    }
-
-                    final results = ref.read(bookRepositoryProvider).search(
-                          chapters: chapters,
-                          query: _activeQuery,
-                          scope: _scope,
-                        );
-
-                    if (results.isEmpty) {
-                      return AppEmptyState(
-                        icon: Icons.search_off_rounded,
-                        title: 'لا توجد نتائج مطابقة',
-                        message:
-                            'لم يُعثر على «$_activeQuery» ضمن نطاق «${_scope.labelAr}». جرّب لفظاً أبسط أو غيّر نطاق البحث إلى «الكل».',
-                        actionLabel:
-                            _scope != SearchScope.all ? 'البحث في الكل' : null,
-                        onAction: _scope != SearchScope.all
-                            ? () => setState(() => _scope = SearchScope.all)
-                            : null,
-                      );
-                    }
-
-                    final totalHits = results.fold<int>(
-                      0,
-                      (sum, r) => sum + r.matchCount,
-                    );
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.sm,
-                        AppSpacing.md,
-                        AppSpacing.xxxl,
-                      ),
-                      itemCount: results.length + 1,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, idx) {
-                        if (idx == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              'عُثر على ${ArabicTextUtils.formatMatchesCount(totalHits, useArabicIndic: useAr)} في ${ArabicTextUtils.formatChaptersCount(results.length, useArabicIndic: useAr)}',
-                              style: TextStyle(
-                                fontFamily: AppTypography.uiFont,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: p.dewInk,
-                              ),
-                            ),
-                          );
-                        }
-
-                        final item = results[idx - 1];
-                        return _SearchResultCard(
-                          item: item,
-                          query: _activeQuery,
-                          useArabicDigits: useAr,
-                          onTap: () {
-                            ref
-                                .read(recentSearchesProvider.notifier)
-                                .addQuery(_activeQuery);
-                            widget.onOpenChapter(
-                              item.chapter.index,
-                              highlightQuery: _activeQuery,
-                            );
-                          },
-                        )
-                            .animate()
-                            .fadeIn(
-                              delay: ((idx - 1).clamp(0, 6) * 35).ms,
-                              duration: 260.ms,
-                            );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDiscoveryState(
-    BuildContext context,
-    WidgetRef ref,
-    List<String> recentSearches,
-  ) {
-    final p = context.palette;
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: [
-        if (recentSearches.isNotEmpty) ...[
-          SectionHeader(
-            title: 'عمليات البحث السابقة',
-            actionLabel: 'مسح الكل',
-            onAction: () => ref.read(recentSearchesProvider.notifier).clear(),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: recentSearches.map((term) {
-              return InputChip(
-                label: Text(term),
-                avatar: Icon(Icons.history_rounded, size: 16, color: p.inkMuted),
-                onPressed: () => _applyQuery(term, saveToHistory: true),
-                onDeleted: () =>
-                    ref.read(recentSearchesProvider.notifier).removeQuery(term),
-                deleteIconColor: p.inkSubtle,
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 24),
-        ],
-        const SectionHeader(title: 'موضوعات ومصطلحات نحوية مقترحة'),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 9,
-          children: BookCatalog.suggestedSearchTerms.map((term) {
-            return ActionChip(
-              label: Text(
-                term,
-                style: TextStyle(
-                  fontFamily: AppTypography.classicReadingFont,
-                  fontSize: 15.5,
-                  color: p.ink,
-                ),
-              ),
-              backgroundColor: p.surface,
-              side: BorderSide(color: p.hairline),
-              onPressed: () => _applyQuery(term, saveToHistory: true),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 28),
-        ArabicCard(
-          color: p.dewWash.withValues(alpha: 0.5),
-          borderColor: p.dewInk.withValues(alpha: 0.2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.tips_and_updates_outlined, size: 20, color: p.dewInk),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'تلميح للبحث الدقيق',
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.dewInk,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'يمكنك البحث دون تشكيل مثل «المبتدا» أو «ان واخواتها» أو «المستثنى»، وتخصيص البحث في «المتن» وحده للوصول السريع إلى القاعدة النحوية.',
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12.5,
-                        color: p.inkMuted,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SearchResultCard extends StatelessWidget {
-  final SearchResultItem item;
-  final String query;
-  final bool useArabicDigits;
-  final VoidCallback onTap;
-
-  const _SearchResultCard({
-    required this.item,
-    required this.query,
-    required this.useArabicDigits,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final part = BookCatalog.partForChapterId(item.chapter.id);
-
-    return ArabicCard(
-      padding: const EdgeInsets.all(15),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ChapterIndexBadge(
-                label: ArabicTextUtils.formatNumber(
-                  item.chapter.id,
-                  useArabicIndic: useArabicDigits,
-                ),
-                size: 32,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      part.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 11,
-                        color: p.inkSubtle,
-                      ),
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        children: ArabicTextUtils.buildHighlightedSpans(
-                          text: item.chapter.title,
-                          query: query,
-                          baseStyle: TextStyle(
-                            fontFamily: AppTypography.classicReadingFont,
-                            fontSize: 17.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink,
-                            height: 1.35,
-                          ),
-                          highlightStyle: TextStyle(
-                            fontFamily: AppTypography.classicReadingFont,
-                            fontSize: 17.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.searchMatchInk,
-                            backgroundColor: p.searchMatchBg,
-                            height: 1.35,
-                          ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Minimal scope pill selector (scrollable on narrow phones)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: Row(
+                  children: SearchScope.values.map((scope) {
+                    final selected = _scope == scope;
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: Material(
+                        color: selected ? p.surfacePressed : Colors.transparent,
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: selected ? p.border : p.divider,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => setState(() => _scope = scope),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            child: Text(
+                              scope.labelAr,
+                              style: TextStyle(
+                                fontFamily: AppTypography.uiFont,
+                                fontSize: 12.5,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: selected ? p.ink : p.inkMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: p.dewWash,
-                  borderRadius: BorderRadius.circular(999),
+            ),
+            Divider(height: 0.75, color: p.divider),
+
+            Expanded(
+              child: chaptersAsync.when(
+                loading: () => const AgyLoadingState(),
+                error: (_, __) => AgyEmptyState(
+                  icon: Icons.error_outline_rounded,
+                  title: 'تعذّر البحث',
+                  message: 'يرجى المحاولة مجدداً.',
+                  actionLabel: 'إعادة المحاولة',
+                  onAction: () => ref.invalidate(chaptersProvider),
                 ),
-                child: Text(
-                  ArabicTextUtils.formatNumber(
-                    item.matchCount,
-                    useArabicIndic: useArabicDigits,
-                  ),
-                  style: TextStyle(
-                    fontFamily: AppTypography.uiFont,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.dewInk,
-                  ),
-                ),
+                data: (chapters) {
+                  if (_activeQuery.isEmpty) {
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                      children: [
+                        if (recentSearches.isNotEmpty) ...[
+                          AgySectionLabel(
+                            'الأخيرة',
+                            trailing: 'مسح',
+                            onTrailingTap: () => ref
+                                .read(recentSearchesProvider.notifier)
+                                .clear(),
+                          ),
+                          AgyGroupedCard(
+                            color: p.surface,
+                            children: recentSearches
+                                .map(
+                                  (term) => ListTile(
+                                    dense: true,
+                                    leading: Icon(
+                                      Icons.history_rounded,
+                                      size: 17,
+                                      color: p.inkSubtle,
+                                    ),
+                                    title: Text(
+                                      term,
+                                      style: TextStyle(
+                                        fontFamily: AppTypography.uiFont,
+                                        fontSize: 14,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                    trailing: IconButton(
+                                      icon: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: p.inkSubtle,
+                                      ),
+                                      onPressed: () => ref
+                                          .read(recentSearchesProvider.notifier)
+                                          .removeQuery(term),
+                                    ),
+                                    onTap: () =>
+                                        _applyQuery(term, saveToHistory: true),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                        const AgySectionLabel('موضوعات شائعة'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: BookCatalog.suggestedSearchTerms.map((term) {
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () =>
+                                  _applyQuery(term, saveToHistory: true),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: p.surface,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: p.border),
+                                ),
+                                child: Text(
+                                  term,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.uiFont,
+                                    fontSize: 13,
+                                    color: p.ink,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    );
+                  }
+
+                  final results = ref.read(bookRepositoryProvider).search(
+                        chapters: chapters,
+                        query: _activeQuery,
+                        scope: _scope,
+                      );
+
+                  if (results.isEmpty) {
+                    return AgyEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'لا توجد نتائج',
+                      message: 'لم يُعثر على «$_activeQuery» ضمن نطاق ${_scope.labelAr}.',
+                      actionLabel:
+                          _scope != SearchScope.all ? 'البحث في الكل' : null,
+                      onAction: _scope != SearchScope.all
+                          ? () => setState(() => _scope = SearchScope.all)
+                          : null,
+                    );
+                  }
+
+                  final totalHits = results.fold<int>(
+                    0,
+                    (sum, r) => sum + r.matchCount,
+                  );
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+                    itemCount: results.length + 1,
+                    separatorBuilder: (_, idx) => idx == 0
+                        ? const SizedBox(height: 6)
+                        : Divider(height: 0.75, color: p.divider),
+                    itemBuilder: (context, idx) {
+                      if (idx == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            '${ArabicTextUtils.formatMatchesCount(totalHits, useArabicIndic: useAr)} في ${ArabicTextUtils.formatChaptersCount(results.length, useArabicIndic: useAr)}',
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12,
+                              color: p.inkMuted,
+                            ),
+                          ),
+                        );
+                      }
+
+                      final item = results[idx - 1];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          ref
+                              .read(recentSearchesProvider.notifier)
+                              .addQuery(_activeQuery);
+                          widget.onOpenChapter(
+                            item.chapter.index,
+                            highlightQuery: _activeQuery,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 12,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: ArabicTextUtils
+                                            .buildHighlightedSpans(
+                                          text: item.chapter.title,
+                                          query: _activeQuery,
+                                          baseStyle: TextStyle(
+                                            fontFamily: AppTypography.uiFont,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: p.ink,
+                                          ),
+                                          highlightStyle: TextStyle(
+                                            fontFamily: AppTypography.uiFont,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: p.searchMatchInk,
+                                            backgroundColor: p.searchMatchBg,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    ArabicTextUtils.formatNumber(
+                                      item.matchCount,
+                                      useArabicIndic: useAr,
+                                    ),
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 12,
+                                      color: p.inkSubtle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (item.snippet.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Text.rich(
+                                  TextSpan(
+                                    children:
+                                        ArabicTextUtils.buildHighlightedSpans(
+                                      text: item.snippet,
+                                      query: _activeQuery,
+                                      baseStyle: TextStyle(
+                                        fontFamily:
+                                            AppTypography.classicReadingFont,
+                                        fontSize: 15,
+                                        color: p.inkMuted,
+                                        height: 1.7,
+                                      ),
+                                      highlightStyle: TextStyle(
+                                        fontFamily:
+                                            AppTypography.classicReadingFont,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.searchMatchInk,
+                                        backgroundColor: p.searchMatchBg,
+                                        height: 1.7,
+                                      ),
+                                    ),
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
-          ),
-          if (item.snippet.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                children: ArabicTextUtils.buildHighlightedSpans(
-                  text: item.snippet,
-                  query: query,
-                  baseStyle: TextStyle(
-                    fontFamily: AppTypography.classicReadingFont,
-                    fontSize: 15.5,
-                    color: p.inkMuted,
-                    height: 1.75,
-                  ),
-                  highlightStyle: TextStyle(
-                    fontFamily: AppTypography.classicReadingFont,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.searchMatchInk,
-                    backgroundColor: p.searchMatchBg,
-                    height: 1.75,
-                  ),
-                ),
-              ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            children: [
-              if (item.matchedTitle) _tag(p, 'العنوان', p.brassWash, p.ink),
-              if (item.matchedInMatn) _tag(p, 'المتن', p.matnWash, p.matnRubric),
-              if (item.matchedInSharh) _tag(p, 'الشرح', p.dewWash, p.dewInk),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _tag(QatrPalette p, String label, Color bg, Color fg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: AppTypography.uiFont,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: fg,
         ),
       ),
     );

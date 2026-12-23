@@ -6,7 +6,7 @@ description: |
   It also includes quick access to essential features like increasing or decreasing the font size and viewing a privacy policy. 
   Ideal for anyone seeking to learn more about classical Arabic literature in a convenient and accessible format.
 
-version: 3.0.0+3
+version: 3.1.0+4
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -31,7 +31,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/img/image.png"
-  adaptive_icon_background: "#F6F0E2"
+  adaptive_icon_background: "#0A0A0C"
   adaptive_icon_foreground: "assets/img/image.png"
   remove_alpha_ios: true
 
@@ -66,19 +66,13 @@ flutter:
           weight: 400
         - asset: assets/fonts/v3/ScheherazadeNew-Bold.ttf
           weight: 700
-    - family: ArefRuqaa
-      fonts:
-        - asset: assets/fonts/v3/ArefRuqaa-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/v3/ArefRuqaa-Bold.ttf
-          weight: 700
     - family: Noor
       fonts:
         - asset: assets/fonts/noorehira.ttf
           weight: 400
 
 flutter_native_splash:
-  color: "#F6F0E2"
+  color: "#0A0A0C"
   image: assets/img/image.png
   android: true
   ios: true

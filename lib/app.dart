@@ -39,39 +39,50 @@ class QatrAlNadaApp extends ConsumerWidget {
   }
 }
 
-/// Main 4-destination RTL application shell preserving tab state via [IndexedStack].
-class AppShell extends ConsumerWidget {
+/// Adaptive Antigravity Mobile shell:
+/// - Phones (<840px): single-hand Home dashboard with floating bottom pill bar (no bulky bottom nav bar).
+/// - Tablets / Foldables / Desktop (>=840px): side-by-side split workspace matching `fold.jpg` & `ios.jpg`.
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  int _selectedSplitChapter = 0;
+  String? _splitHighlightQuery;
+  bool _splitMatnOnly = false;
 
   void _openReader(
     BuildContext context,
     int chapterIndex, {
     String? highlightQuery,
     bool matnOnly = false,
+    bool isWide = false,
   }) {
+    if (isWide) {
+      setState(() {
+        _selectedSplitChapter = chapterIndex;
+        _splitHighlightQuery = highlightQuery;
+        _splitMatnOnly = matnOnly;
+      });
+      return;
+    }
+
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 280),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
-        pageBuilder: (_, animation, __) => ReaderScreen(
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (_, __, ___) => ReaderScreen(
           initialChapterIndex: chapterIndex,
           highlightQuery: highlightQuery,
           openInMatnOnlyMode: matnOnly,
         ),
         transitionsBuilder: (_, animation, __, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
           return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(-0.04, 0),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
           );
         },
       ),
@@ -82,39 +93,44 @@ class AppShell extends ConsumerWidget {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.palette;
-    final activeTab = ref.watch(shellTabProvider);
-
-    final pages = [
-      HomeScreen(
-        onOpenChapter: (idx, {highlightQuery}) =>
-            _openReader(context, idx, highlightQuery: highlightQuery),
-        onOpenSearch: () => ref.read(shellTabProvider.notifier).state = 1,
-        onOpenBookOverview: () => _openPage(
-          context,
-          BookOverviewScreen(
-            onStartReading: () => _openReader(
-              context,
-              ref.read(readingProgressProvider).lastChapterIndex,
-            ),
-          ),
-        ),
-        onOpenMatnOnlyReader: () => _openReader(
-          context,
-          ref.read(readingProgressProvider).lastChapterIndex,
-          matnOnly: true,
-        ),
-      ),
+  void _openSearch(BuildContext context, bool isWide) {
+    _openPage(
+      context,
       SearchScreen(
-        onOpenChapter: (idx, {highlightQuery}) =>
-            _openReader(context, idx, highlightQuery: highlightQuery),
+        onOpenChapter: (idx, {highlightQuery}) {
+          Navigator.of(context).pop();
+          _openReader(
+            context,
+            idx,
+            highlightQuery: highlightQuery,
+            isWide: isWide,
+          );
+        },
       ),
+    );
+  }
+
+  void _openLibrary(BuildContext context, int initialTab, bool isWide) {
+    _openPage(
+      context,
       LibraryScreen(
-        onOpenChapter: (idx, {highlightQuery}) =>
-            _openReader(context, idx, highlightQuery: highlightQuery),
+        initialTab: initialTab,
+        onOpenChapter: (idx, {highlightQuery}) {
+          Navigator.of(context).pop();
+          _openReader(
+            context,
+            idx,
+            highlightQuery: highlightQuery,
+            isWide: isWide,
+          );
+        },
       ),
+    );
+  }
+
+  void _openSettings(BuildContext context, bool isWide) {
+    _openPage(
+      context,
       SettingsScreen(
         onOpenBookOverview: () => _openPage(
           context,
@@ -122,6 +138,7 @@ class AppShell extends ConsumerWidget {
             onStartReading: () => _openReader(
               context,
               ref.read(readingProgressProvider).lastChapterIndex,
+              isWide: isWide,
             ),
           ),
         ),
@@ -130,50 +147,59 @@ class AppShell extends ConsumerWidget {
         onOpenPrivacyPolicy: () =>
             _openPage(context, const PrivacyPolicyScreen()),
       ),
-    ];
+    );
+  }
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: activeTab,
-          children: pages,
-        ),
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: p.hairline, width: 1),
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 840;
+
+        final home = HomeScreen(
+          activeChapterIndex: isWide ? _selectedSplitChapter : null,
+          onOpenChapter: (idx, {highlightQuery, matnOnly = false}) =>
+              _openReader(
+            context,
+            idx,
+            highlightQuery: highlightQuery,
+            matnOnly: matnOnly,
+            isWide: isWide,
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: activeTab,
-          onDestinationSelected: (idx) =>
-              ref.read(shellTabProvider.notifier).state = idx,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'الرئيسية',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.search_outlined),
-              selectedIcon: Icon(Icons.search_rounded),
-              label: 'البحث',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.collections_bookmark_outlined),
-              selectedIcon: Icon(Icons.collections_bookmark_rounded),
-              label: 'المكتبة',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.tune_outlined),
-              selectedIcon: Icon(Icons.tune_rounded),
-              label: 'الإعدادات',
-            ),
-          ],
-        ),
-      ),
+          onOpenSearch: () => _openSearch(context, isWide),
+          onOpenSettings: () => _openSettings(context, isWide),
+          onOpenLibraryTab: (tab) => _openLibrary(context, tab, isWide),
+        );
+
+        if (!isWide) {
+          return Scaffold(backgroundColor: p.canvas, body: home);
+        }
+
+        return Scaffold(
+          backgroundColor: p.canvas,
+          body: Row(
+            children: [
+              SizedBox(width: 340, child: home),
+              VerticalDivider(width: 1, thickness: 0.75, color: p.divider),
+              Expanded(
+                child: ReaderScreen(
+                  initialChapterIndex: _selectedSplitChapter,
+                  highlightQuery: _splitHighlightQuery,
+                  openInMatnOnlyMode: _splitMatnOnly,
+                  embedded: true,
+                  onChapterChanged: (idx) {
+                    if (_selectedSplitChapter != idx && mounted) {
+                      setState(() => _selectedSplitChapter = idx);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

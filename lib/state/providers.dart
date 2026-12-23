@@ -78,14 +78,14 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
   void resetTypography() => _update(
         state.copyWith(
           fontFamily: 'Amiri',
-          fontSize: 21.0,
+          fontSize: 20.0,
           lineHeight: 1.95,
           horizontalMargin: 20.0,
           justifyText: true,
           showTashkeel: true,
           highlightMatn: true,
           matnOnlyMode: false,
-          showPaperTexture: true,
+          showPaperTexture: false,
         ),
       );
 }

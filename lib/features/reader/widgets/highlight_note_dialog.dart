@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/design/app_colors.dart';
-import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/utils/arabic_text_utils.dart';
+import '../../../core/widgets/agy_primitives.dart';
 import '../../../data/models/book_models.dart';
 
-/// Opens a refined sheet to highlight a paragraph, attach a personal grammatical note,
-/// copy with classical citation, or remove an existing highlight.
 Future<void> showParagraphActionSheet({
   required BuildContext context,
   required BookChapter chapter,
@@ -22,6 +20,7 @@ Future<void> showParagraphActionSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: context.palette.surface,
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: _ParagraphActionSheet(
@@ -77,55 +76,57 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final preview = widget.paragraphText.length > 130
-        ? '${widget.paragraphText.substring(0, 130)}…'
+    final preview = widget.paragraphText.length > 120
+        ? '${widget.paragraphText.substring(0, 120)}…'
         : widget.paragraphText;
 
     const swatches = [
-      ('amber', 'عنبري'),
-      ('sage', 'زمردي'),
-      ('rose', 'عقيقي'),
+      ('amber', 'برتقالي'),
+      ('blue', 'أزرق'),
+      ('green', 'أخضر'),
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        12,
-        AppSpacing.lg,
-        AppSpacing.xl,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
             child: Container(
-              width: 42,
-              height: 4.5,
+              width: 36,
+              height: 4,
               decoration: BoxDecoration(
-                color: p.hairline,
+                color: p.inkSubtle.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
+              AgyCircleButton(
+                icon: Icons.close_rounded,
+                tooltip: 'إغلاق',
+                size: 34,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
               Expanded(
                 child: Text(
-                  widget.existing != null
-                      ? 'تعديل التظليل والحاشية'
-                      : 'تظليل الفقرة وإضافة حاشية',
+                  widget.existing != null ? 'تعديل الملاحظة' : 'تظليل وحاشية',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: p.ink,
                   ),
                 ),
               ),
-              IconButton(
+              AgyCircleButton(
+                icon: Icons.copy_rounded,
                 tooltip: 'نسخ مع الإحالة',
+                size: 34,
                 onPressed: () {
                   final citation = ArabicTextUtils.formatCitation(
                     quote: widget.paragraphText,
@@ -137,17 +138,16 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
                     const SnackBar(content: Text('تم نسخ النص مع الإحالة')),
                   );
                 },
-                icon: Icon(Icons.copy_rounded, color: p.dewInk, size: 20),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: p.highlightColorFor(_selectedColor),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: p.hairline),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.border),
             ),
             child: Text(
               preview,
@@ -161,61 +161,40 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'لون الحبر المميِّز',
-            style: TextStyle(
-              fontFamily: AppTypography.uiFont,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: p.inkMuted,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Row(
             children: swatches.map((entry) {
               final token = entry.$1;
               final label = entry.$2;
               final selected = _selectedColor == token;
-              final swatchColor = p.highlightSwatchFor(token);
+              final swatch = p.highlightSwatchFor(token);
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(999),
                     onTap: () => setState(() => _selectedColor = token),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
-                        color: selected
-                            ? swatchColor.withValues(alpha: 0.16)
-                            : p.canvas,
-                        borderRadius: BorderRadius.circular(10),
+                        color: selected ? p.surfacePressed : p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: selected ? swatchColor : p.hairline,
-                          width: selected ? 1.8 : 1,
+                          color: selected ? swatch : p.border,
+                          width: selected ? 1.4 : 1,
                         ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: swatchColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
+                          AgyStatusDot(color: swatch, size: 8),
                           const SizedBox(width: 7),
                           Text(
                             label,
                             style: TextStyle(
                               fontFamily: AppTypography.uiFont,
-                              fontSize: 13,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
                               color: p.ink,
                             ),
                           ),
@@ -227,38 +206,52 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           TextField(
             controller: _noteController,
             maxLines: 3,
             minLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'حاشيتك أو فائدتك النحوية (اختياري)',
-              hintText: 'اكتب تعليقاً أو إعراباً أو شاهداً مرتبطاً...',
+            style: TextStyle(
+              fontFamily: AppTypography.uiFont,
+              fontSize: 14,
+              color: p.ink,
+            ),
+            decoration: InputDecoration(
+              hintText: 'أضف ملاحظة أو إعراباً (اختياري)...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: p.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: p.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: p.accent),
+              ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(
             children: [
               if (widget.onDelete != null) ...[
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: () {
                     widget.onDelete!.call();
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('حذف'),
+                  child: const Text('حذف'),
                 ),
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: () {
                     widget.onSave(_selectedColor, _noteController.text);
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(Icons.bookmark_added_outlined, size: 18),
-                  label: Text(widget.existing != null ? 'حفظ التعديل' : 'حفظ'),
+                  child: Text(widget.existing != null ? 'حفظ' : 'إضافة'),
                 ),
               ),
             ],

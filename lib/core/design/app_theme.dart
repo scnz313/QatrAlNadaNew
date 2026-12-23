@@ -5,90 +5,91 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Builds a complete Material 3 [ThemeData] bound to a [QatrPalette].
+/// Builds a crisp, zero-clutter Material 3 theme modeled on Google Antigravity Mobile.
 ThemeData buildQatrTheme(ReadingThemeMode mode) {
-  final p = QatrPalette.forMode(mode);
+  final p = AgyPalette.forMode(mode);
   final brightness = p.isDark ? Brightness.dark : Brightness.light;
 
   final colorScheme = ColorScheme(
     brightness: brightness,
-    primary: p.dewInk,
-    onPrimary: p.onDewInk,
-    primaryContainer: p.dewWash,
-    onPrimaryContainer: p.dewInk,
-    secondary: p.matnRubric,
-    onSecondary: p.isDark ? const Color(0xFF1F1210) : Colors.white,
-    secondaryContainer: p.matnWash,
-    onSecondaryContainer: p.matnRubric,
-    tertiary: p.brassAccent,
-    onTertiary: p.isDark ? const Color(0xFF1E180B) : Colors.white,
-    tertiaryContainer: p.brassWash,
-    onTertiaryContainer: p.ink,
-    error: p.isDark ? const Color(0xFFE58A7E) : const Color(0xFFA0342A),
-    onError: p.isDark ? const Color(0xFF280D0A) : Colors.white,
+    primary: p.accent,
+    onPrimary: p.onAccent,
+    primaryContainer: p.accentSoft,
+    onPrimaryContainer: p.accent,
+    secondary: p.inkMuted,
+    onSecondary: p.canvas,
+    secondaryContainer: p.surfaceElevated,
+    onSecondaryContainer: p.ink,
+    tertiary: p.dotOrange,
+    onTertiary: Colors.white,
+    error: p.isDark ? const Color(0xFFEF4444) : const Color(0xFFDC2626),
+    onError: Colors.white,
     surface: p.canvas,
     onSurface: p.ink,
     onSurfaceVariant: p.inkMuted,
-    surfaceContainerLowest: p.surfaceElevated,
+    surfaceContainerLowest: p.canvas,
     surfaceContainerLow: p.surface,
-    surfaceContainer: p.surfaceSunken,
+    surfaceContainer: p.surfaceElevated,
     surfaceContainerHigh: p.surfaceElevated,
-    surfaceContainerHighest: p.surfaceSunken,
-    outline: p.hairline,
-    outlineVariant: p.hairline.withValues(alpha: 0.7),
-    shadow: Colors.black.withValues(alpha: p.isDark ? 0.35 : 0.08),
-    scrim: Colors.black.withValues(alpha: 0.45),
+    surfaceContainerHighest: p.surfacePressed,
+    outline: p.border,
+    outlineVariant: p.divider,
+    shadow: Colors.black.withValues(alpha: p.isDark ? 0.5 : 0.08),
+    scrim: Colors.black.withValues(alpha: 0.6),
     inverseSurface: p.ink,
     onInverseSurface: p.canvas,
-    inversePrimary: p.dewWash,
+    inversePrimary: p.accent,
   );
 
-  final baseTextTheme = TextTheme(
-    displayLarge: AppTypography.displayTitle(fontSize: 34, color: p.ink),
-    displayMedium: AppTypography.displayTitle(fontSize: 28, color: p.ink),
-    headlineLarge: AppTypography.classicalHeading(fontSize: 26, color: p.ink),
-    headlineMedium: AppTypography.classicalHeading(fontSize: 22, color: p.ink),
-    headlineSmall: TextStyle(
+  final textTheme = TextTheme(
+    headlineMedium: TextStyle(
       fontFamily: AppTypography.uiFont,
-      fontSize: 19,
+      fontSize: 22,
       fontWeight: FontWeight.w700,
       color: p.ink,
-      height: 1.4,
+      height: 1.35,
+    ),
+    headlineSmall: TextStyle(
+      fontFamily: AppTypography.uiFont,
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: p.ink,
+      height: 1.35,
     ),
     titleLarge: TextStyle(
       fontFamily: AppTypography.uiFont,
-      fontSize: 17,
-      fontWeight: FontWeight.w700,
+      fontSize: 16.5,
+      fontWeight: FontWeight.w600,
       color: p.ink,
-      height: 1.4,
+      height: 1.35,
     ),
     titleMedium: TextStyle(
       fontFamily: AppTypography.uiFont,
       fontSize: 15,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: p.ink,
       height: 1.4,
     ),
     titleSmall: TextStyle(
       fontFamily: AppTypography.uiFont,
-      fontSize: 13.5,
-      fontWeight: FontWeight.w600,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
       color: p.inkMuted,
       height: 1.35,
     ),
     bodyLarge: TextStyle(
       fontFamily: AppTypography.uiFont,
-      fontSize: 15.5,
+      fontSize: 15,
       fontWeight: FontWeight.w400,
       color: p.ink,
-      height: 1.65,
+      height: 1.55,
     ),
     bodyMedium: TextStyle(
       fontFamily: AppTypography.uiFont,
       fontSize: 14,
       fontWeight: FontWeight.w400,
       color: p.ink,
-      height: 1.6,
+      height: 1.55,
     ),
     bodySmall: TextStyle(
       fontFamily: AppTypography.uiFont,
@@ -102,21 +103,18 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
       fontSize: 14,
       fontWeight: FontWeight.w600,
       color: p.ink,
-      height: 1.2,
     ),
     labelMedium: TextStyle(
       fontFamily: AppTypography.uiFont,
       fontSize: 12,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: p.inkMuted,
-      height: 1.2,
     ),
     labelSmall: TextStyle(
       fontFamily: AppTypography.uiFont,
       fontSize: 11,
       fontWeight: FontWeight.w500,
       color: p.inkSubtle,
-      height: 1.2,
     ),
   );
 
@@ -126,78 +124,63 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
     fontFamily: AppTypography.uiFont,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: p.canvas,
-    textTheme: baseTextTheme,
+    textTheme: textTheme,
     extensions: [p],
     appBarTheme: AppBarTheme(
       backgroundColor: p.canvas,
       foregroundColor: p.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: true,
+      centerTitle: false,
       surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: p.isDark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      systemOverlayStyle:
+          p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
         fontFamily: AppTypography.uiFont,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
+        fontSize: 16.5,
+        fontWeight: FontWeight.w600,
         color: p.ink,
       ),
-      iconTheme: IconThemeData(color: p.ink, size: 22),
-    ),
-    cardTheme: CardThemeData(
-      color: p.surface,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppSpacing.cardRadius,
-        side: BorderSide(color: p.hairline, width: 1),
-      ),
+      iconTheme: IconThemeData(color: p.ink, size: 20),
     ),
     dividerTheme: DividerThemeData(
-      color: p.hairline,
-      thickness: 1,
+      color: p.divider,
+      thickness: 0.75,
       space: 1,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: p.dewInk,
-        foregroundColor: p.onDewInk,
+        backgroundColor: p.accent,
+        foregroundColor: p.onAccent,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: AppTypography.uiFont,
-          fontSize: 14.5,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: p.dewInk,
-        side: BorderSide(color: p.dewInk.withValues(alpha: 0.45)),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        ),
+        foregroundColor: p.ink,
+        side: BorderSide(color: p.border),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: AppTypography.uiFont,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
         ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: p.dewInk,
+        foregroundColor: p.accent,
         textStyle: const TextStyle(
           fontFamily: AppTypography.uiFont,
-          fontSize: 14,
+          fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -208,104 +191,81 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
       hintStyle: TextStyle(
         fontFamily: AppTypography.uiFont,
         color: p.inkSubtle,
-        fontSize: 14.5,
+        fontSize: 14,
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        borderSide: BorderSide(color: p.hairline),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        borderSide: BorderSide(color: p.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        borderSide: BorderSide(color: p.hairline),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        borderSide: BorderSide(color: p.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        borderSide: BorderSide(color: p.dewInk, width: 1.4),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: p.surface,
-      selectedColor: p.dewWash,
-      side: BorderSide(color: p.hairline),
-      labelStyle: TextStyle(
-        fontFamily: AppTypography.uiFont,
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        color: p.ink,
-      ),
-      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        borderSide: BorderSide(color: p.accent, width: 1.2),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: p.surfaceElevated,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: p.dewWash,
-      height: 70,
-      labelTextStyle: WidgetStateProperty.resolveWith((states) {
-        final selected = states.contains(WidgetState.selected);
-        return TextStyle(
-          fontFamily: AppTypography.uiFont,
-          fontSize: 12,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected ? p.dewInk : p.inkSubtle,
-        );
-      }),
-      iconTheme: WidgetStateProperty.resolveWith((states) {
-        final selected = states.contains(WidgetState.selected);
-        return IconThemeData(
-          size: 23,
-          color: selected ? p.dewInk : p.inkSubtle,
-        );
-      }),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: p.surfaceElevated,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: const RoundedRectangleBorder(
-        borderRadius: AppSpacing.sheetTopRadius,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: p.dewInk,
-      inactiveTrackColor: p.hairline,
-      thumbColor: p.dewInk,
-      overlayColor: p.dewInk.withValues(alpha: 0.14),
-      trackHeight: 3.5,
+      activeTrackColor: p.accent,
+      inactiveTrackColor: p.border,
+      thumbColor: p.ink,
+      overlayColor: p.accent.withValues(alpha: 0.14),
+      trackHeight: 3,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.selected) ? p.onDewInk : p.inkSubtle;
+        return states.contains(WidgetState.selected) ? Colors.white : p.inkMuted;
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.selected) ? p.dewInk : p.surfaceSunken;
+        return states.contains(WidgetState.selected) ? p.accent : p.surfacePressed;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.selected) ? p.dewInk : p.hairline;
+        return states.contains(WidgetState.selected) ? p.accent : p.border;
       }),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: p.isDark ? p.surfaceElevated : const Color(0xFF1F272B),
-      contentTextStyle: TextStyle(
-        fontFamily: AppTypography.uiFont,
-        fontSize: 13.5,
-        color: p.isDark ? p.ink : const Color(0xFFF6F0E2),
-      ),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: p.surfaceElevated,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        side: BorderSide(color: p.hairline),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: p.border),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.surfaceElevated,
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: p.isDark ? 0.55 : 0.12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: p.border),
+      ),
+      textStyle: TextStyle(
+        fontFamily: AppTypography.uiFont,
+        fontSize: 14,
+        color: p.ink,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: p.surfaceElevated,
+      contentTextStyle: TextStyle(
+        fontFamily: AppTypography.uiFont,
+        fontSize: 13.5,
+        color: p.ink,
+      ),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: p.border),
       ),
     ),
   );

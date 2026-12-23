@@ -1,76 +1,77 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_colors.dart';
-import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_typography.dart';
-import '../../../core/widgets/islamic_ornaments.dart';
+import '../../../core/widgets/agy_primitives.dart';
 
-/// Transparent scholarly note documenting edition provenance, Matn/Sharh tagging,
-/// and the 3 clipped-character split restorations + 5 OCR title corrections.
 Future<void> showEditorialInfoSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: context.palette.surface,
     builder: (ctx) {
       final p = ctx.palette;
       return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          12,
-          AppSpacing.lg,
-          AppSpacing.xl,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
               child: Container(
-                width: 42,
-                height: 4.5,
+                width: 36,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: p.hairline,
+                  color: p.inkSubtle.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Row(
               children: [
-                GeometricRosette(size: 16, color: p.brassAccent),
-                const SizedBox(width: 8),
-                Text(
-                  'منهج عرض النص والتوثيق',
-                  style: TextStyle(
-                    fontFamily: AppTypography.uiFont,
-                    fontSize: 17.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink,
+                AgyCircleButton(
+                  icon: Icons.close_rounded,
+                  tooltip: 'إغلاق',
+                  size: 34,
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+                Expanded(
+                  child: Text(
+                    'منهج عرض النص',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: AppTypography.uiFont,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 34),
               ],
             ),
-            const SizedBox(height: 14),
-            _infoBlock(
-              p,
-              'أصل النص والطبعة المعتمدة',
-              'يعتمد التطبيق على النص الرقمي الكامل المتداول من كتاب «شرح قطر الندى وبلّ الصدى» للإمام ابن هشام الأنصاري (٩٠ فصلاً، مشكولاً)، دون تغيير في أسلوب المؤلف أو معانيه.',
-            ),
-            _infoBlock(
-              p,
-              'التمييز بين المتن والشرح',
-              'يحاكي الإطار المحمّر تقاليد طبعات المطبعة الأميرية ببولاق في التمييز بين «المتن» (أصل قطر الندى الموجز) و«الشرح» (توضيح ابن هشام وتفصيلاته وشواهده). ولا يُوسم بالإطار إلا ما تحقّق كونه من ألفاظ المتن.',
-            ),
-            _infoBlock(
-              p,
-              'تصحيح أخطاء الفهرسة والقطع الطباعي',
-              'أُصلحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء → الأسماء، الاشارة → الإشارة، المسثنى → المستثنى، المجروف → المجرور، العلة السابعة → العلة السابعة: الجمع)، وأُعيدت ٣ حروف مقتطعة بسبب تقطيع الملف الرقمي (هَذَا، وَالْمَفْعُول، النَّعْت)، مع إبقاء نصّ الكتاب الأصلي محفوظاً كما هو في ملف البيانات.',
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('حسناً'),
+            const SizedBox(height: 16),
+            AgyGroupedCard(
+              color: p.surfaceElevated,
+              children: [
+                _note(
+                  p,
+                  'أصل النص',
+                  'النص الرقمي الكامل المتداول من كتاب «شرح قطر الندى وبلّ الصدى» للإمام ابن هشام الأنصاري (٩٠ فصلاً، مشكولاً) دون تعديل في أسلوب المؤلف.',
+                ),
+                _note(
+                  p,
+                  'تمييز المتن والشرح',
+                  'يُميّز «المتن» (أصل قطر الندى) بشريط جانبي هادئ وفصل عن «الشرح» فقط في المواضع المتحقق كونها من ألفاظ المتن.',
+                ),
+                _note(
+                  p,
+                  'التصحيحات الطباعية',
+                  'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة) وأُعيدت ٣ حروف مقتطعة بسبب تقطيع الملف الرقمي (هَذَا، وَالْمَفْعُول، النَّعْت).',
+                ),
+              ],
             ),
           ],
         ),
@@ -79,40 +80,32 @@ Future<void> showEditorialInfoSheet(BuildContext context) {
   );
 }
 
-Widget _infoBlock(QatrPalette p, String title, String body) {
+Widget _note(AgyPalette p, String title, String body) {
   return Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.canvas,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: AppTypography.uiFont,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: p.dewInk,
-            ),
+    padding: const EdgeInsets.all(14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: p.ink,
           ),
-          const SizedBox(height: 5),
-          Text(
-            body,
-            style: TextStyle(
-              fontFamily: AppTypography.uiFont,
-              fontSize: 13,
-              color: p.inkMuted,
-              height: 1.65,
-            ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          body,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 13,
+            color: p.inkMuted,
+            height: 1.6,
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

@@ -1,44 +1,41 @@
 import 'package:flutter/material.dart';
 
-/// Font pairing tokens separating classical book prose from crisp UI chrome.
+/// Clean, restrained typography system pairing crisp UI sans with classical Arabic reading fonts.
 class AppTypography {
   AppTypography._();
 
-  /// Modern crisp Arabic UI sans-serif for navigation, badges, search, metadata.
+  /// Neutral sans-serif UI chrome matching Antigravity Mobile's crisp hierarchy.
   static const String uiFont = 'IBMPlexSansArabic';
 
-  /// Classical Bulaq-inspired Naskh typeface for book chapters & reading prose.
+  /// Default reading font for vowelled classical Arabic prose.
   static const String classicReadingFont = 'Amiri';
-
-  /// Display calligraphic Ruqaa font reserved for book masthead & ornamental titles.
-  static const String displayFont = 'ArefRuqaa';
 
   static const List<ReadingFontOption> readingFonts = [
     ReadingFontOption(
       family: 'Amiri',
       labelAr: 'أميري',
-      subtitleAr: 'نسخ بولاقي أصيل · الأنسب لمتن القطر',
+      subtitleAr: 'نسخ واضح مناسب للتشكيل',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.95,
     ),
     ReadingFontOption(
       family: 'ScheherazadeNew',
       labelAr: 'شهرزاد',
-      subtitleAr: 'نسخ كلاسيكي واسع لضبط التشكيل',
+      subtitleAr: 'تشكيل مريح ومساحات أوسع',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 2.05,
     ),
     ReadingFontOption(
       family: 'IBMPlexSansArabic',
       labelAr: 'بليكس العربي',
-      subtitleAr: 'خط عصري شديد الوضوح للشاشات',
+      subtitleAr: 'خط حديث للشاشات',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.80,
     ),
     ReadingFontOption(
       family: 'Noor',
       labelAr: 'نور حراء',
-      subtitleAr: 'خط تقليدي مألوف من الإصدار السابق',
+      subtitleAr: 'خط تقليدي من الإصدار السابق',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.95,
     ),
@@ -68,27 +65,11 @@ class AppTypography {
     );
   }
 
-  static TextStyle displayTitle({
-    required double fontSize,
-    required Color color,
-    FontWeight fontWeight = FontWeight.w700,
-    double height = 1.35,
-  }) {
-    return TextStyle(
-      fontFamily: displayFont,
-      fontSize: fontSize,
-      color: color,
-      fontWeight: fontWeight,
-      height: height,
-      letterSpacing: 0,
-    );
-  }
-
   static TextStyle classicalHeading({
     required double fontSize,
     required Color color,
     FontWeight fontWeight = FontWeight.w700,
-    double height = 1.45,
+    double height = 1.4,
   }) {
     return TextStyle(
       fontFamily: classicReadingFont,

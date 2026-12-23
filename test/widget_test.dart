@@ -32,7 +32,7 @@ void main() {
       );
     });
 
-    test('formats Arabic-Indic digits and thousands separator', () {
+    test('formats Arabic-Indic digits, thousands separator, and pluralization', () {
       expect(ArabicTextUtils.formatNumber(90), equals('٩٠'));
       expect(ArabicTextUtils.formatNumber(90, useArabicIndic: false), equals('90'));
       expect(ArabicTextUtils.formatCount(36744), equals('٣٦٬٧٤٤'));
@@ -69,24 +69,21 @@ void main() {
       expect(expected, equals(91));
     });
 
-    test('loads all 90 authentic chapters, fixes split boundaries, and searches normalized Arabic', () async {
+    test('loads all 90 chapters, fixes split boundaries, and searches normalized Arabic', () async {
       final repo = BookRepository();
       final chapters = await repo.loadChapters();
 
       expect(chapters.length, equals(90));
-      // Verify OCR heading corrections
       expect(chapters[11].title, equals('الأسماء الستة'));
       expect(chapters[25].title, equals('القسم الثالث: اسم الإشارة'));
       expect(chapters[57].title, equals('المستثنى بإلا'));
       expect(chapters[61].title, equals('المجرور بالإضافة'));
       expect(chapters[84].title, equals('العلة السابعة: الجمع'));
 
-      // Verify split-boundary leading letters restored
       expect(chapters[46].paragraphs.first.startsWith('هَ'), isTrue);
       expect(chapters[51].paragraphs.first.startsWith('وَ'), isTrue);
       expect(chapters[71].paragraphs.first.startsWith('الن'), isTrue);
 
-      // Verify diacritic-insensitive search finds vowelled text
       final results = repo.search(
         chapters: chapters,
         query: 'المبتدا',
@@ -95,7 +92,6 @@ void main() {
       expect(results, isNotEmpty);
       expect(results.first.chapter.id, equals(31));
 
-      // Verify Matn-only search works
       final matnResults = repo.search(
         chapters: chapters,
         query: 'كان',
@@ -112,8 +108,12 @@ void main() {
     });
   });
 
-  testWidgets('App launches in RTL Arabic with v3.0 navigation and renders Home, Search, Settings, and Reader', (tester) async {
+  testWidgets('Antigravity Mobile UI renders Home, Switcher, Search, Library, Settings, and Reader on phone width', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
     final chapters = await tester.runAsync(() => BookRepository().loadChapters());
     expect(chapters, isNotNull);
 
@@ -126,35 +126,39 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 300));
 
-    // Verify authentic Arabic book masthead & navigation destinations
-    expect(find.text('شَرحُ قَطْرِ النَّدَى'), findsOneWidget);
-    expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('البحث'), findsOneWidget);
-    expect(find.text('المكتبة'), findsOneWidget);
+    // Verify Antigravity-style Home bar & floating search pill (no bottom nav bar)
+    expect(find.text('كل الأبواب'), findsOneWidget);
+    expect(find.text('ابحث في المتن أو الشرح...'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    // Open Parts Switcher bottom sheet
+    await tester.tap(find.text('كل الأبواب'));
+    await tester.pumpAndSettle();
+    expect(find.text('الأبواب والمكتبة'), findsOneWidget);
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+
+    // Open Search via floating bottom pill
+    await tester.tap(find.text('ابحث في المتن أو الشرح...'));
+    await tester.pumpAndSettle();
+    expect(find.text('موضوعات شائعة'), findsOneWidget);
+    await tester.tap(find.byTooltip('رجوع'));
+    await tester.pumpAndSettle();
+
+    // Open Settings via top capsule gear icon
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pumpAndSettle();
     expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('المظهر'), findsOneWidget);
+    await tester.tap(find.byTooltip('رجوع'));
+    await tester.pumpAndSettle();
 
-    // Switch to Search tab
-    await tester.tap(find.text('البحث'));
+    // Open Chapter 3 Reader
+    await tester.tap(find.text('علامات الاسم').first);
     await tester.pumpAndSettle();
-    expect(find.text('البحث في الكتاب'), findsOneWidget);
-
-    // Switch to Library tab
-    await tester.tap(find.text('المكتبة'));
-    await tester.pumpAndSettle();
-    expect(find.text('مكتبتي'), findsOneWidget);
-
-    // Switch to Settings tab and verify live preview
-    await tester.tap(find.text('الإعدادات'));
-    await tester.pumpAndSettle();
-    expect(find.text('معاينة مباشرة لصفحة القراءة'), findsOneWidget);
-
-    // Return to Home and open ReaderScreen via Continue Reading bar
-    await tester.tap(find.text('الرئيسية'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ قراءة الكتاب من المقدمة'));
-    await tester.pumpAndSettle();
-    expect(find.text('مقدمة'), findsWidgets);
+    expect(find.text('المتن'), findsOneWidget);
+    expect(find.text('الشرح'), findsOneWidget);
   });
 }

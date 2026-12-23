@@ -1,0 +1,85 @@
+name: Build & Publish v3.0.0 Preview APK
+
+on:
+  push:
+    branches:
+      - v3.0.0-redesign
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.50.0
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+
+      - name: Check Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Prepare named APK and checksum
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk QatrAlNada-v3.0.0.apk
+          sha256sum QatrAlNada-v3.0.0.apk > QatrAlNada-v3.0.0.apk.sha256
+          ls -lh QatrAlNada-v3.0.0.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QatrAlNada-v3.0.0-apk
+          path: |
+            QatrAlNada-v3.0.0.apk
+            QatrAlNada-v3.0.0.apk.sha256
+          retention-days: 30
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v3.0.0-apk"
+          SHA256="$(cut -d' ' -f1 QatrAlNada-v3.0.0.apk.sha256)"
+          printf '%s\n' \
+            "Installable universal Android release APK for **شرح قطر الندى وبلّ الصدى (v3.0.0)**, built from branch \`v3.0.0-redesign\` (\`${{ github.sha }}\`)." \
+            "" \
+            "- **Package**: \`qtralnada.usman.qatar_al_nada\`" \
+            "- **Version**: \`3.0.0\` (\`versionCode 3\`)" \
+            "- **Android**: 7.0+ (\`minSdk 24\`, \`targetSdk 36\`)" \
+            "- **ABIs**: \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`" \
+            "- **Signing**: Debug-signed for direct sideloading" \
+            "- **SHA-256**: \`${SHA256}\`" \
+            > release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" QatrAlNada-v3.0.0.apk QatrAlNada-v3.0.0.apk.sha256 --clobber
+            gh release edit "$TAG" --title "شرح قطر الندى — v3.0.0 Preview APK" --notes-file release-notes.md --prerelease
+          else
+            gh release create "$TAG" \
+              QatrAlNada-v3.0.0.apk QatrAlNada-v3.0.0.apk.sha256 \
+              --target "${{ github.sha }}" \
+              --prerelease \
+              --title "شرح قطر الندى — v3.0.0 Preview APK" \
+              --notes-file release-notes.md
+          fi

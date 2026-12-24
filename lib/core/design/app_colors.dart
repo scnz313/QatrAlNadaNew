@@ -83,6 +83,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
   final Color border;
   final Color divider;
   final Color ink;
+  final Color readingInk;
+  final Color readingInkMatn;
   final Color inkMuted;
   final Color inkSubtle;
   final Color accent;
@@ -93,6 +95,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
   final Color dotGreen;
   final Color matnSurface;
   final Color matnRule;
+  final Color readingRuleQuestion;
+  final Color readingRuleAnswer;
   final Color highlightAmber;
   final Color highlightBlue;
   final Color highlightGreen;
@@ -108,6 +112,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     required this.border,
     required this.divider,
     required this.ink,
+    required this.readingInk,
+    required this.readingInkMatn,
     required this.inkMuted,
     required this.inkSubtle,
     required this.accent,
@@ -118,6 +124,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     required this.dotGreen,
     required this.matnSurface,
     required this.matnRule,
+    required this.readingRuleQuestion,
+    required this.readingRuleAnswer,
     required this.highlightAmber,
     required this.highlightBlue,
     required this.highlightGreen,
@@ -134,6 +142,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     border: Color(0xFF27272C),
     divider: Color(0xFF202025),
     ink: Color(0xFFF2F2F5),
+    readingInk: Color(0xFFDCDCE2),
+    readingInkMatn: Color(0xFFECECF1),
     inkMuted: Color(0xFF9898A1),
     inkSubtle: Color(0xFF63636B),
     accent: Color(0xFF3B82F6),
@@ -144,6 +154,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotGreen: Color(0xFF22C55E),
     matnSurface: Color(0xFF121216),
     matnRule: Color(0xFF3A3A44),
+    readingRuleQuestion: Color(0x99E07A3D),
+    readingRuleAnswer: Color(0x993B82F6),
     highlightAmber: Color(0x38E09F3E),
     highlightBlue: Color(0x383B82F6),
     highlightGreen: Color(0x3622C55E),
@@ -160,6 +172,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     border: Color(0xFFE4E4E8),
     divider: Color(0xFFEAEAEF),
     ink: Color(0xFF111114),
+    readingInk: Color(0xFF1E1E24),
+    readingInkMatn: Color(0xFF0E0E12),
     inkMuted: Color(0xFF66666F),
     inkSubtle: Color(0xFF9A9AA3),
     accent: Color(0xFF2563EB),
@@ -170,6 +184,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotGreen: Color(0xFF16A34A),
     matnSurface: Color(0xFFF6F6F8),
     matnRule: Color(0xFFC8C8D0),
+    readingRuleQuestion: Color(0xB3D96B27),
+    readingRuleAnswer: Color(0xB32563EB),
     highlightAmber: Color(0x40EAB308),
     highlightBlue: Color(0x2E2563EB),
     highlightGreen: Color(0x2E16A34A),
@@ -186,6 +202,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     border: Color(0xFFDFD9CC),
     divider: Color(0xFFE6E0D4),
     ink: Color(0xFF1D1A16),
+    readingInk: Color(0xFF2A241D),
+    readingInkMatn: Color(0xFF16120E),
     inkMuted: Color(0xFF686055),
     inkSubtle: Color(0xFF989083),
     accent: Color(0xFF2563EB),
@@ -196,6 +214,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotGreen: Color(0xFF1E874B),
     matnSurface: Color(0xFFF0ECE3),
     matnRule: Color(0xFFC6BDB0),
+    readingRuleQuestion: Color(0xB3C86426),
+    readingRuleAnswer: Color(0xB32563EB),
     highlightAmber: Color(0x45DDA235),
     highlightBlue: Color(0x2D2563EB),
     highlightGreen: Color(0x2E1E874B),
@@ -212,6 +232,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     border: Color(0xFF222226),
     divider: Color(0xFF1A1A1E),
     ink: Color(0xFFF4F4F6),
+    readingInk: Color(0xFFD6D6DC),
+    readingInkMatn: Color(0xFFEAEAEF),
     inkMuted: Color(0xFF9696A0),
     inkSubtle: Color(0xFF5F5F68),
     accent: Color(0xFF3B82F6),
@@ -222,6 +244,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotGreen: Color(0xFF22C55E),
     matnSurface: Color(0xFF0D0D10),
     matnRule: Color(0xFF36363E),
+    readingRuleQuestion: Color(0x99E07A3D),
+    readingRuleAnswer: Color(0x993B82F6),
     highlightAmber: Color(0x38E09F3E),
     highlightBlue: Color(0x383B82F6),
     highlightGreen: Color(0x3622C55E),
@@ -281,6 +305,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     Color? border,
     Color? divider,
     Color? ink,
+    Color? readingInk,
+    Color? readingInkMatn,
     Color? inkMuted,
     Color? inkSubtle,
     Color? accent,
@@ -291,6 +317,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     Color? dotGreen,
     Color? matnSurface,
     Color? matnRule,
+    Color? readingRuleQuestion,
+    Color? readingRuleAnswer,
     Color? highlightAmber,
     Color? highlightBlue,
     Color? highlightGreen,
@@ -306,6 +334,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       border: border ?? this.border,
       divider: divider ?? this.divider,
       ink: ink ?? this.ink,
+      readingInk: readingInk ?? this.readingInk,
+      readingInkMatn: readingInkMatn ?? this.readingInkMatn,
       inkMuted: inkMuted ?? this.inkMuted,
       inkSubtle: inkSubtle ?? this.inkSubtle,
       accent: accent ?? this.accent,
@@ -316,6 +346,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       dotGreen: dotGreen ?? this.dotGreen,
       matnSurface: matnSurface ?? this.matnSurface,
       matnRule: matnRule ?? this.matnRule,
+      readingRuleQuestion: readingRuleQuestion ?? this.readingRuleQuestion,
+      readingRuleAnswer: readingRuleAnswer ?? this.readingRuleAnswer,
       highlightAmber: highlightAmber ?? this.highlightAmber,
       highlightBlue: highlightBlue ?? this.highlightBlue,
       highlightGreen: highlightGreen ?? this.highlightGreen,
@@ -336,6 +368,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       border: Color.lerp(border, other.border, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       ink: Color.lerp(ink, other.ink, t)!,
+      readingInk: Color.lerp(readingInk, other.readingInk, t)!,
+      readingInkMatn: Color.lerp(readingInkMatn, other.readingInkMatn, t)!,
       inkMuted: Color.lerp(inkMuted, other.inkMuted, t)!,
       inkSubtle: Color.lerp(inkSubtle, other.inkSubtle, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
@@ -346,6 +380,10 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       dotGreen: Color.lerp(dotGreen, other.dotGreen, t)!,
       matnSurface: Color.lerp(matnSurface, other.matnSurface, t)!,
       matnRule: Color.lerp(matnRule, other.matnRule, t)!,
+      readingRuleQuestion:
+          Color.lerp(readingRuleQuestion, other.readingRuleQuestion, t)!,
+      readingRuleAnswer:
+          Color.lerp(readingRuleAnswer, other.readingRuleAnswer, t)!,
       highlightAmber: Color.lerp(highlightAmber, other.highlightAmber, t)!,
       highlightBlue: Color.lerp(highlightBlue, other.highlightBlue, t)!,
       highlightGreen: Color.lerp(highlightGreen, other.highlightGreen, t)!,

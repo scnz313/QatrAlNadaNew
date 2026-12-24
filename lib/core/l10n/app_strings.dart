@@ -261,6 +261,38 @@ class AppStrings {
       isEn ? 'Highlight & note saved' : 'حُفظ التظليل والملاحظة';
   String get highlightRemoved =>
       isEn ? 'Highlight removed' : 'أُزيل التظليل';
+  String get findInChapter =>
+      isEn ? 'Find in chapter' : 'البحث داخل الفصل';
+  String get findInChapterHint =>
+      isEn ? 'Find word or phrase...' : 'ابحث عن كلمة أو عبارة...';
+  String get noMatchesInChapter => isEn ? 'No matches' : 'لا توجد مطابقة';
+  String get nextMatch => isEn ? 'Next match' : 'الموضع التالي';
+  String get previousMatch => isEn ? 'Previous match' : 'الموضع السابق';
+  String get enterZenMode => isEn ? 'Focus mode' : 'وضع القراءة الصافية';
+  String get exitZenMode => isEn ? 'Exit focus mode' : 'إظهار الأدوات';
+  String get copyChapterText =>
+      isEn ? 'Copy chapter text' : 'نسخ نص الفصل';
+  String get copiedChapterText =>
+      isEn ? 'Chapter text copied' : 'تم نسخ نص الفصل';
+  String get decreaseFont => isEn ? 'Decrease font size' : 'تصغير الخط';
+  String get increaseFont => isEn ? 'Increase font size' : 'تكبير الخط';
+  String get endOfChapterLabel => isEn ? 'End of chapter' : 'نهاية الفصل';
+  String get questionCueLabel => isEn ? 'Objection' : 'سؤال';
+  String get answerCueLabel => isEn ? 'Reply' : 'جواب';
+  String get noteCueLabel => isEn ? 'Note' : 'تنبيه';
+  String get readingBrightnessLabel =>
+      isEn ? 'Reading dimmer' : 'إضاءة القراءة';
+  String get smartParagraphsToggle =>
+      isEn ? 'Smart paragraph breaks' : 'تقسيم الفقرات الذكي';
+  String get focusRulerToggle =>
+      isEn ? 'Reading focus ruler' : 'مسطرة التركيز';
+  String get tapEdgesToTurnToggle =>
+      isEn ? 'Tap edges to flip pages' : 'النقر على الحواف للتقليب';
+  String get keepScreenAwakeToggle =>
+      isEn ? 'Keep screen awake' : 'إبقاء الشاشة مضاءة';
+  String get readingComfortSection =>
+      isEn ? 'Reading comfort' : 'راحة القراءة';
+  String get readingToolsSection => isEn ? 'Reading tools' : 'أدوات القراءة';
 
   // Highlight / annotation sheet
   String get editNoteTitle => isEn ? 'Edit note' : 'تعديل الملاحظة';

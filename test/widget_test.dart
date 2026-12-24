@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qatar_al_nada/app.dart';
+import 'package:qatar_al_nada/core/design/app_colors.dart';
+import 'package:qatar_al_nada/core/design/app_typography.dart';
 import 'package:qatar_al_nada/core/utils/arabic_text_utils.dart';
 import 'package:qatar_al_nada/core/utils/book_content_parser.dart';
 import 'package:qatar_al_nada/data/book_catalog.dart';
@@ -222,5 +224,130 @@ void main() {
     final updated = entry.copyWith(colorToken: 'blue', clearNote: true);
     expect(updated.colorToken, equals('blue'));
     expect(updated.note, isNull);
+  });
+
+  group('Reading Engine v3.3.0 Integrity', () {
+    test('segmentSharhParagraph preserves 100% of text verbatim across all 90 chapters', () async {
+      final chapters = await BookRepository().loadChapters();
+      var totalBefore = 0;
+      var totalAfter = 0;
+
+      for (final ch in chapters) {
+        for (final raw in ch.sharhParagraphs) {
+          final expected = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+          if (expected.isEmpty) continue;
+          totalBefore++;
+          final segs = BookContentParser.segmentSharhParagraph(raw);
+          expect(segs, isNotEmpty);
+          totalAfter += segs.length;
+          final rejoined = segs.map((s) => s.text).join(' ');
+          expect(
+            rejoined,
+            equals(expected),
+            reason: 'Text drift in chapter ${ch.id}',
+          );
+        }
+      }
+
+      expect(totalAfter, greaterThan(totalBefore + 120));
+
+      // Verify chapter 20 (longest wall of text) breaks cleanly & flags objection/reply.
+      final ch20Segs =
+          BookContentParser.segmentSharhParagraph(chapters[19].sharhParagraphs.first);
+      expect(ch20Segs.length, greaterThanOrEqualTo(5));
+      expect(ch20Segs.any((s) => s.kind == TextSegmentKind.question), isTrue);
+      expect(ch20Segs.any((s) => s.kind == TextSegmentKind.answer), isTrue);
+    });
+
+    test('ReaderSettings.fromJson stays backward-compatible with older persisted JSON', () {
+      final legacy = ReaderSettings.fromJson(const {
+        'themeMode': 'parchment',
+        'fontFamily': 'Amiri',
+        'fontSize': 22,
+      });
+      expect(legacy.themeMode.id, equals('paper'));
+      expect(legacy.fontSize, equals(22.0));
+      expect(legacy.smartParagraphs, isTrue);
+      expect(legacy.focusRulerMode, isFalse);
+      expect(legacy.tapEdgesToTurn, isTrue);
+      expect(legacy.keepScreenAwake, isFalse);
+      expect(legacy.readingBrightness, equals(1.0));
+      expect(legacy.justifyText, isFalse);
+    });
+
+    test('optical font scaling normalizes perceived size across Arabic typefaces', () {
+      final amiri = AppTypography.effectiveFontSize('Amiri', 20);
+      final scheherazade =
+          AppTypography.effectiveFontSize('ScheherazadeNew', 20);
+      final plex = AppTypography.effectiveFontSize('IBMPlexSansArabic', 20);
+      expect(amiri, equals(20.0));
+      expect(scheherazade, greaterThan(amiri));
+      expect(plex, lessThan(amiri));
+    });
+  });
+
+  testWidgets('Reader supports In-Chapter Find, Focus/Zen mode, and quick font stepper', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    final chapters = await tester.runAsync(() => BookRepository().loadChapters());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          chaptersProvider.overrideWith((ref) async => chapters!),
+        ],
+        child: const QatrAlNadaApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Open Chapter 20 (long discourse chapter with objection/reply)
+    await tester.scrollUntilVisible(
+      find.text('ما يجزم فعلاً واحداً'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('ما يجزم فعلاً واحداً').first);
+    await tester.pumpAndSettle();
+
+    // Verify smart discourse cue labels rendered cleanly inside Ch 20
+    expect(find.text('سؤال'), findsWidgets);
+    expect(find.text('جواب'), findsWidgets);
+
+    // Open In-Chapter Find bar and search "الطلب"
+    await tester.tap(find.byTooltip('خيارات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('البحث داخل الفصل'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'الطلب');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/'), findsWidgets);
+    await tester.tap(find.byTooltip('الموضع التالي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+
+    // Open Quick Display Settings sheet and test A+ stepper
+    await tester.tap(find.byTooltip('إعدادات العرض'));
+    await tester.pumpAndSettle();
+    expect(find.text('تقسيم الفقرات الذكي'), findsOneWidget);
+    expect(find.text('إضاءة القراءة'), findsOneWidget);
+    await tester.tap(find.text('أ+'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+
+    // Enter & exit Focus / Zen mode
+    await tester.tap(find.byTooltip('خيارات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('وضع القراءة الصافية'));
+    await tester.pumpAndSettle();
+    expect(find.text('إظهار الأدوات'), findsOneWidget);
+    await tester.tap(find.text('إظهار الأدوات'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('خيارات'), findsOneWidget);
   });
 }

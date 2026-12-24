@@ -221,6 +221,11 @@ class ReaderSettings {
   final bool matnOnlyMode;
   final bool showPaperTexture;
   final bool useArabicNumerals;
+  final bool smartParagraphs;
+  final bool focusRulerMode;
+  final bool tapEdgesToTurn;
+  final bool keepScreenAwake;
+  final double readingBrightness; // 0.60..1.0
 
   const ReaderSettings({
     this.themeMode = ReadingThemeMode.dark,
@@ -229,12 +234,17 @@ class ReaderSettings {
     this.fontSize = 20.0,
     this.lineHeight = 1.95,
     this.horizontalMargin = 20.0,
-    this.justifyText = true,
+    this.justifyText = false,
     this.showTashkeel = true,
     this.highlightMatn = true,
     this.matnOnlyMode = false,
     this.showPaperTexture = false,
     this.useArabicNumerals = true,
+    this.smartParagraphs = true,
+    this.focusRulerMode = false,
+    this.tapEdgesToTurn = true,
+    this.keepScreenAwake = false,
+    this.readingBrightness = 1.0,
   });
 
   ReaderSettings copyWith({
@@ -250,6 +260,11 @@ class ReaderSettings {
     bool? matnOnlyMode,
     bool? showPaperTexture,
     bool? useArabicNumerals,
+    bool? smartParagraphs,
+    bool? focusRulerMode,
+    bool? tapEdgesToTurn,
+    bool? keepScreenAwake,
+    double? readingBrightness,
   }) {
     return ReaderSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -264,6 +279,11 @@ class ReaderSettings {
       matnOnlyMode: matnOnlyMode ?? this.matnOnlyMode,
       showPaperTexture: showPaperTexture ?? this.showPaperTexture,
       useArabicNumerals: useArabicNumerals ?? this.useArabicNumerals,
+      smartParagraphs: smartParagraphs ?? this.smartParagraphs,
+      focusRulerMode: focusRulerMode ?? this.focusRulerMode,
+      tapEdgesToTurn: tapEdgesToTurn ?? this.tapEdgesToTurn,
+      keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
+      readingBrightness: readingBrightness ?? this.readingBrightness,
     );
   }
 
@@ -280,6 +300,11 @@ class ReaderSettings {
         'matnOnlyMode': matnOnlyMode,
         'showPaperTexture': showPaperTexture,
         'useArabicNumerals': useArabicNumerals,
+        'smartParagraphs': smartParagraphs,
+        'focusRulerMode': focusRulerMode,
+        'tapEdgesToTurn': tapEdgesToTurn,
+        'keepScreenAwake': keepScreenAwake,
+        'readingBrightness': readingBrightness,
       };
 
   factory ReaderSettings.fromJson(Map<String, dynamic> json) {
@@ -294,12 +319,18 @@ class ReaderSettings {
           ((json['lineHeight'] as num?)?.toDouble() ?? 1.95).clamp(1.45, 2.5),
       horizontalMargin: ((json['horizontalMargin'] as num?)?.toDouble() ?? 20.0)
           .clamp(12.0, 40.0),
-      justifyText: json['justifyText'] as bool? ?? true,
+      justifyText: json['justifyText'] as bool? ?? false,
       showTashkeel: json['showTashkeel'] as bool? ?? true,
       highlightMatn: json['highlightMatn'] as bool? ?? true,
       matnOnlyMode: json['matnOnlyMode'] as bool? ?? false,
       showPaperTexture: json['showPaperTexture'] as bool? ?? false,
       useArabicNumerals: json['useArabicNumerals'] as bool? ?? (lang == 'ar'),
+      smartParagraphs: json['smartParagraphs'] as bool? ?? true,
+      focusRulerMode: json['focusRulerMode'] as bool? ?? false,
+      tapEdgesToTurn: json['tapEdgesToTurn'] as bool? ?? true,
+      keepScreenAwake: json['keepScreenAwake'] as bool? ?? false,
+      readingBrightness: ((json['readingBrightness'] as num?)?.toDouble() ?? 1.0)
+          .clamp(0.60, 1.0),
     );
   }
 }

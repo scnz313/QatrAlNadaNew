@@ -94,7 +94,7 @@ class SettingsScreen extends ConsumerWidget {
                                 fontFamily: s.fontFamily,
                                 fontSize: s.fontSize,
                                 lineHeight: s.lineHeight,
-                                color: p.ink,
+                                color: p.readingInk,
                               ),
                             ),
                           ),
@@ -285,6 +285,32 @@ class SettingsScreen extends ConsumerWidget {
                           14,
                           notifier.setHorizontalMargin,
                         ),
+                        _sliderTile(
+                          p,
+                          t.readingBrightnessLabel,
+                          t.formatPercent(
+                            (s.readingBrightness * 100).round(),
+                            useArabicIndic: useAr,
+                          ),
+                          s.readingBrightness,
+                          0.60,
+                          1.0,
+                          8,
+                          notifier.setReadingBrightness,
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.smartParagraphsToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.smartParagraphs,
+                          onChanged: (_) => notifier.toggleSmartParagraphs(),
+                        ),
                         SwitchListTile(
                           dense: true,
                           title: Text(
@@ -340,6 +366,52 @@ class SettingsScreen extends ConsumerWidget {
                       ],
                     ),
 
+                    AgySectionLabel(t.readingToolsSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.focusRulerToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.focusRulerMode,
+                          onChanged: (_) => notifier.toggleFocusRulerMode(),
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.tapEdgesToTurnToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.tapEdgesToTurn,
+                          onChanged: (_) => notifier.toggleTapEdgesToTurn(),
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.keepScreenAwakeToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.keepScreenAwake,
+                          onChanged: (_) => notifier.toggleKeepScreenAwake(),
+                        ),
+                      ],
+                    ),
+
                     AgySectionLabel(t.aboutSection),
                     AgyGroupedCard(
                       color: p.surface,
@@ -379,7 +451,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        t.versionLabel('3.2.0', useArabicIndic: useAr),
+                        t.versionLabel('3.3.0', useArabicIndic: useAr),
                         style: TextStyle(
                           fontFamily: AppTypography.uiFont,
                           fontSize: 12,

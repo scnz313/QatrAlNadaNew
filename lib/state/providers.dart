@@ -86,17 +86,36 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
   void toggleArabicNumerals() =>
       _update(state.copyWith(useArabicNumerals: !state.useArabicNumerals));
 
+  void toggleSmartParagraphs() =>
+      _update(state.copyWith(smartParagraphs: !state.smartParagraphs));
+
+  void toggleFocusRulerMode() =>
+      _update(state.copyWith(focusRulerMode: !state.focusRulerMode));
+
+  void toggleTapEdgesToTurn() =>
+      _update(state.copyWith(tapEdgesToTurn: !state.tapEdgesToTurn));
+
+  void toggleKeepScreenAwake() =>
+      _update(state.copyWith(keepScreenAwake: !state.keepScreenAwake));
+
+  void setReadingBrightness(double value) =>
+      _update(state.copyWith(readingBrightness: value.clamp(0.60, 1.0)));
+
   void resetTypography() => _update(
         state.copyWith(
           fontFamily: 'Amiri',
           fontSize: 20.0,
           lineHeight: 1.95,
           horizontalMargin: 20.0,
-          justifyText: true,
+          justifyText: false,
           showTashkeel: true,
           highlightMatn: true,
           matnOnlyMode: false,
           showPaperTexture: false,
+          smartParagraphs: true,
+          focusRulerMode: false,
+          tapEdgesToTurn: true,
+          readingBrightness: 1.0,
         ),
       );
 }

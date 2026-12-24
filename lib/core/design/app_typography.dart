@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Clean, restrained typography system pairing crisp UI sans with classical Arabic reading fonts.
+/// Clean, restrained typography system pairing crisp UI sans with optically
+/// normalized classical Arabic reading fonts.
 class AppTypography {
   AppTypography._();
 
@@ -17,13 +18,15 @@ class AppTypography {
       subtitleAr: 'نسخ واضح مناسب للتشكيل',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.95,
+      opticalScale: 1.00,
     ),
     ReadingFontOption(
       family: 'ScheherazadeNew',
       labelAr: 'شهرزاد',
       subtitleAr: 'تشكيل مريح ومساحات أوسع',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
-      recommendedLineHeight: 2.05,
+      recommendedLineHeight: 2.00,
+      opticalScale: 1.12,
     ),
     ReadingFontOption(
       family: 'IBMPlexSansArabic',
@@ -31,6 +34,7 @@ class AppTypography {
       subtitleAr: 'خط حديث للشاشات',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.80,
+      opticalScale: 0.90,
     ),
     ReadingFontOption(
       family: 'Noor',
@@ -38,6 +42,7 @@ class AppTypography {
       subtitleAr: 'خط تقليدي من الإصدار السابق',
       sample: 'الكَلِمَةُ قَوْلٌ مُفْرَدٌ',
       recommendedLineHeight: 1.95,
+      opticalScale: 1.02,
     ),
   ];
 
@@ -46,6 +51,12 @@ class AppTypography {
       (o) => o.family == family,
       orElse: () => readingFonts.first,
     );
+  }
+
+  /// Normalizes perceived glyph size across fonts so switching typefaces
+  /// preserves comfortable visual reading scale.
+  static double effectiveFontSize(String fontFamily, double baseSize) {
+    return (baseSize * optionFor(fontFamily).opticalScale).clamp(14.0, 38.0);
   }
 
   static TextStyle readingBody({
@@ -57,7 +68,7 @@ class AppTypography {
   }) {
     return TextStyle(
       fontFamily: fontFamily,
-      fontSize: fontSize,
+      fontSize: effectiveFontSize(fontFamily, fontSize),
       height: lineHeight,
       color: color,
       fontWeight: fontWeight,
@@ -89,6 +100,7 @@ class ReadingFontOption {
   final String subtitleAr;
   final String sample;
   final double recommendedLineHeight;
+  final double opticalScale;
 
   const ReadingFontOption({
     required this.family,
@@ -96,5 +108,6 @@ class ReadingFontOption {
     required this.subtitleAr,
     required this.sample,
     required this.recommendedLineHeight,
+    required this.opticalScale,
   });
 }

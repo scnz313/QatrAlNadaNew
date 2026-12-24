@@ -33,212 +33,359 @@ class ReaderSettingsSheet extends ConsumerWidget {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.inkSubtle.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  AgyCircleButton(
-                    icon: Icons.close_rounded,
-                    tooltip: t.close,
-                    size: 34,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      t.displaySettingsTitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: p.ink,
-                      ),
+        child: Scrollbar(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.inkSubtle.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  TextButton(
-                    onPressed: notifier.resetTypography,
-                    child: Text(t.reset),
-                  ),
-                ],
-              ),
-              AgySectionLabel(t.appearanceSection),
-              AgyGroupedCard(
-                color: p.surfaceElevated,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Row(
-                      children: ReadingThemeMode.values.map((mode) {
-                        final mp = AgyPalette.forMode(mode);
-                        final selected = s.themeMode == mode;
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () => notifier.setThemeMode(mode),
-                              child: Container(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: mp.canvas,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    AgyCircleButton(
+                      icon: Icons.close_rounded,
+                      tooltip: t.close,
+                      size: 34,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    Expanded(
+                      child: Text(
+                        t.displaySettingsTitle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppTypography.uiFont,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: notifier.resetTypography,
+                      child: Text(t.reset),
+                    ),
+                  ],
+                ),
+
+                // Quick inline font-size stepper (`A−  20  A+`) for effortless live tuning
+                const SizedBox(height: 12),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _QuickFontStepButton(
+                              label: 'أ−',
+                              tooltip: t.decreaseFont,
+                              enabled: s.fontSize > 15.0,
+                              onTap: notifier.decreaseFontSize,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: Text(
+                              ArabicTextUtils.formatNumber(
+                                s.fontSize.round(),
+                                useArabicIndic: useAr,
+                              ),
+                              style: TextStyle(
+                                fontFamily: AppTypography.uiFont,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: p.ink,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: _QuickFontStepButton(
+                              label: 'أ+',
+                              tooltip: t.increaseFont,
+                              enabled: s.fontSize < 34.0,
+                              onTap: notifier.increaseFontSize,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                AgySectionLabel(t.appearanceSection),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: ReadingThemeMode.values.map((mode) {
+                          final mp = AgyPalette.forMode(mode);
+                          final selected = s.themeMode == mode;
+                          return Expanded(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              child: Material(
+                                color: mp.canvas,
+                                shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
+                                  side: BorderSide(
                                     color: selected ? p.accent : mp.border,
                                     width: selected ? 1.8 : 1,
                                   ),
                                 ),
-                                child: Text(
-                                  t.themeLabel(mode),
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.uiFont,
-                                    fontSize: 12.5,
-                                    fontWeight: selected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: mp.ink,
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: () => notifier.setThemeMode(mode),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    child: Text(
+                                      t.themeLabel(mode),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontFamily: AppTypography.uiFont,
+                                        fontSize: 12.5,
+                                        fontWeight: selected
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: mp.ink,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              AgySectionLabel(t.fontSingleSection),
-              AgyGroupedCard(
-                color: p.surfaceElevated,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: AppTypography.readingFonts.map((font) {
-                        final selected = s.fontFamily == font.family;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () {
-                            notifier.setFontFamily(font.family);
-                            notifier.setLineHeight(font.recommendedLineHeight);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected ? p.accent : p.surface,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
+                  ],
+                ),
+
+                AgySectionLabel(t.fontSingleSection),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: AppTypography.readingFonts.map((font) {
+                          final selected = s.fontFamily == font.family;
+                          return Material(
+                            color: selected ? p.accent : p.surface,
+                            shape: StadiumBorder(
+                              side: BorderSide(
                                 color: selected ? p.accent : p.border,
                               ),
                             ),
-                            child: Text(
-                              t.fontLabel(font.family),
-                              style: TextStyle(
-                                fontFamily: AppTypography.uiFont,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: selected ? p.onAccent : p.ink,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () {
+                                notifier.setFontFamily(font.family);
+                                notifier
+                                    .setLineHeight(font.recommendedLineHeight);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  t.fontLabel(font.family),
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.uiFont,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: selected ? p.onAccent : p.ink,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+
+                AgySectionLabel(t.sizeAndSpacingSection),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    _CompactSlider(
+                      label: t.fontSizeLabel,
+                      valueText: ArabicTextUtils.formatNumber(
+                        s.fontSize.round(),
+                        useArabicIndic: useAr,
+                      ),
+                      value: s.fontSize,
+                      min: 15,
+                      max: 34,
+                      divisions: 19,
+                      onChanged: notifier.setFontSize,
+                    ),
+                    _CompactSlider(
+                      label: t.lineSpacingLabel,
+                      valueText: ArabicTextUtils.formatNumber(
+                        s.lineHeight.toStringAsFixed(2),
+                        useArabicIndic: useAr,
+                      ),
+                      value: s.lineHeight,
+                      min: 1.45,
+                      max: 2.5,
+                      divisions: 21,
+                      onChanged: notifier.setLineHeight,
+                    ),
+                    _CompactSlider(
+                      label: t.pageMarginsLabel,
+                      valueText: ArabicTextUtils.formatNumber(
+                        s.horizontalMargin.round(),
+                        useArabicIndic: useAr,
+                      ),
+                      value: s.horizontalMargin,
+                      min: 12,
+                      max: 40,
+                      divisions: 14,
+                      onChanged: notifier.setHorizontalMargin,
+                    ),
+                    _CompactSlider(
+                      label: t.readingBrightnessLabel,
+                      valueText: t.formatPercent(
+                        (s.readingBrightness * 100).round(),
+                        useArabicIndic: useAr,
+                      ),
+                      value: s.readingBrightness,
+                      min: 0.60,
+                      max: 1.0,
+                      divisions: 8,
+                      onChanged: notifier.setReadingBrightness,
+                    ),
+                  ],
+                ),
+
+                AgySectionLabel(t.textOptionsSection),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    _ToggleRow(
+                      title: t.smartParagraphsToggle,
+                      value: s.smartParagraphs,
+                      onChanged: (_) => notifier.toggleSmartParagraphs(),
+                    ),
+                    _ToggleRow(
+                      title: t.showTashkeelToggle,
+                      value: s.showTashkeel,
+                      onChanged: (_) => notifier.toggleTashkeel(),
+                    ),
+                    _ToggleRow(
+                      title: t.highlightMatnToggle,
+                      value: s.highlightMatn,
+                      onChanged: (_) => notifier.toggleHighlightMatn(),
+                    ),
+                    _ToggleRow(
+                      title: t.matnOnlyModeToggle,
+                      value: s.matnOnlyMode,
+                      onChanged: (_) => notifier.toggleMatnOnlyMode(),
+                    ),
+                    _ToggleRow(
+                      title: t.justifyTextToggle,
+                      value: s.justifyText,
+                      onChanged: (_) => notifier.toggleJustifyText(),
+                    ),
+                  ],
+                ),
+
+                AgySectionLabel(t.readingToolsSection),
+                AgyGroupedCard(
+                  color: p.surfaceElevated,
+                  children: [
+                    _ToggleRow(
+                      title: t.focusRulerToggle,
+                      value: s.focusRulerMode,
+                      onChanged: (_) => notifier.toggleFocusRulerMode(),
+                    ),
+                    _ToggleRow(
+                      title: t.tapEdgesToTurnToggle,
+                      value: s.tapEdgesToTurn,
+                      onChanged: (_) => notifier.toggleTapEdgesToTurn(),
+                    ),
+                    _ToggleRow(
+                      title: t.keepScreenAwakeToggle,
+                      value: s.keepScreenAwake,
+                      onChanged: (_) => notifier.toggleKeepScreenAwake(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickFontStepButton extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _QuickFontStepButton({
+    required this.label,
+    required this.tooltip,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: p.surface,
+        shape: StadiumBorder(side: BorderSide(color: p.border)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: SizedBox(
+            height: 40,
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppTypography.uiFont,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: enabled ? p.ink : p.inkSubtle,
+                ),
               ),
-              AgySectionLabel(t.sizeAndSpacingSection),
-              AgyGroupedCard(
-                color: p.surfaceElevated,
-                children: [
-                  _CompactSlider(
-                    label: t.fontSizeLabel,
-                    valueText: ArabicTextUtils.formatNumber(
-                      s.fontSize.round(),
-                      useArabicIndic: useAr,
-                    ),
-                    value: s.fontSize,
-                    min: 15,
-                    max: 34,
-                    divisions: 19,
-                    onChanged: notifier.setFontSize,
-                  ),
-                  _CompactSlider(
-                    label: t.lineSpacingLabel,
-                    valueText: ArabicTextUtils.formatNumber(
-                      s.lineHeight.toStringAsFixed(2),
-                      useArabicIndic: useAr,
-                    ),
-                    value: s.lineHeight,
-                    min: 1.45,
-                    max: 2.5,
-                    divisions: 21,
-                    onChanged: notifier.setLineHeight,
-                  ),
-                  _CompactSlider(
-                    label: t.pageMarginsLabel,
-                    valueText: ArabicTextUtils.formatNumber(
-                      s.horizontalMargin.round(),
-                      useArabicIndic: useAr,
-                    ),
-                    value: s.horizontalMargin,
-                    min: 12,
-                    max: 40,
-                    divisions: 14,
-                    onChanged: notifier.setHorizontalMargin,
-                  ),
-                ],
-              ),
-              AgySectionLabel(t.textOptionsSection),
-              AgyGroupedCard(
-                color: p.surfaceElevated,
-                children: [
-                  _ToggleRow(
-                    title: t.showTashkeelToggle,
-                    value: s.showTashkeel,
-                    onChanged: (_) => notifier.toggleTashkeel(),
-                  ),
-                  _ToggleRow(
-                    title: t.highlightMatnToggle,
-                    value: s.highlightMatn,
-                    onChanged: (_) => notifier.toggleHighlightMatn(),
-                  ),
-                  _ToggleRow(
-                    title: t.matnOnlyModeToggle,
-                    value: s.matnOnlyMode,
-                    onChanged: (_) => notifier.toggleMatnOnlyMode(),
-                  ),
-                  _ToggleRow(
-                    title: t.justifyTextToggle,
-                    value: s.justifyText,
-                    onChanged: (_) => notifier.toggleJustifyText(),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

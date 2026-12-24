@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_typography.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/widgets/agy_primitives.dart';
 import '../../state/providers.dart';
 
-/// Pure Antigravity Mobile-style Settings screen pushed from Home's gear icon.
+/// Pure Antigravity Mobile-style Settings screen with Language switcher (`العربية` / `English`),
+/// themes, Arabic fonts, full typography controls (including margins), and About links.
 class SettingsScreen extends ConsumerWidget {
   final VoidCallback onOpenBookOverview;
   final VoidCallback onOpenDevelopers;
@@ -24,16 +26,20 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final s = ref.watch(readerSettingsProvider);
+    final t = ref.watch(appStringsProvider);
     final notifier = ref.read(readerSettingsProvider.notifier);
     final useAr = s.useArabicNumerals;
 
-    const sampleMatn = 'فَأَمَّا الاِسْمُ فَيُعْرَفُ بِأَلْ كَالرَّجُلِ وَالتَّنْوِينِ كَرَجُلٍ.';
+    const sampleMatn =
+        'فَأَمَّا الاِسْمُ فَيُعْرَفُ بِأَلْ كَالرَّجُلِ وَالتَّنْوِينِ كَرَجُلٍ.';
     final displayed =
         s.showTashkeel ? sampleMatn : ArabicTextUtils.stripTashkeel(sampleMatn);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: p.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -42,14 +48,14 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   AgyCircleButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: t.back,
                     size: 36,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'الإعدادات',
+                      t.settings,
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
                         fontSize: 16.5,
@@ -60,261 +66,330 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   TextButton(
                     onPressed: notifier.resetTypography,
-                    child: const Text('افتراضي'),
+                    child: Text(t.reset),
                   ),
                 ],
               ),
             ),
             Divider(height: 0.75, color: p.divider),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-                children: [
-                  // Minimal live preview
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          displayed,
-                          textAlign:
-                              s.justifyText ? TextAlign.justify : TextAlign.right,
-                          style: AppTypography.readingBody(
-                            fontFamily: s.fontFamily,
-                            fontSize: s.fontSize,
-                            lineHeight: s.lineHeight,
-                            color: p.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const AgySectionLabel('المظهر'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: ReadingThemeMode.values.map((mode) {
-                      final selected = s.themeMode == mode;
-                      final mp = AgyPalette.forMode(mode);
-                      return ListTile(
-                        dense: true,
-                        leading: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: mp.canvas,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: selected ? p.accent : p.border,
-                              width: selected ? 2 : 1,
+              child: Scrollbar(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 32),
+                  children: [
+                    // Minimal live Arabic preview
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Text(
+                              displayed,
+                              textAlign: s.justifyText
+                                  ? TextAlign.justify
+                                  : TextAlign.right,
+                              style: AppTypography.readingBody(
+                                fontFamily: s.fontFamily,
+                                fontSize: s.fontSize,
+                                lineHeight: s.lineHeight,
+                                color: p.ink,
+                              ),
                             ),
                           ),
                         ),
-                        title: Text(
-                          mode.labelAr,
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w400,
-                            color: p.ink,
-                          ),
-                        ),
-                        subtitle: Text(
-                          mode.subtitleAr,
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 12,
-                            color: p.inkMuted,
-                          ),
-                        ),
-                        trailing: selected
-                            ? Icon(Icons.check_rounded,
-                                size: 19, color: p.accent)
-                            : null,
-                        onTap: () => notifier.setThemeMode(mode),
-                      );
-                    }).toList(),
-                  ),
+                      ],
+                    ),
 
-                  const AgySectionLabel('الخطوط'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: AppTypography.readingFonts.map((font) {
-                      final selected = s.fontFamily == font.family;
-                      return ListTile(
-                        dense: true,
-                        title: Text(
-                          font.labelAr,
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w400,
-                            color: p.ink,
+                    AgySectionLabel(t.languageSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: AppLanguage.values.map((lang) {
+                        final selected = t.lang == lang;
+                        return ListTile(
+                          dense: true,
+                          leading: Icon(
+                            Icons.language_rounded,
+                            size: 19,
+                            color: selected ? p.accent : p.inkMuted,
                           ),
-                        ),
-                        subtitle: Text(
-                          font.subtitleAr,
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 12,
-                            color: p.inkMuted,
+                          title: Text(
+                            lang.nativeLabel,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              fontWeight:
+                                  selected ? FontWeight.w600 : FontWeight.w400,
+                              color: p.ink,
+                            ),
                           ),
-                        ),
-                        trailing: selected
-                            ? Icon(Icons.check_rounded,
-                                size: 19, color: p.accent)
-                            : Text(
-                                font.sample,
-                                style: TextStyle(
-                                  fontFamily: font.family,
-                                  fontSize: 14,
-                                  color: p.inkSubtle,
-                                ),
+                          subtitle: Text(
+                            lang.secondaryLabel,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12,
+                              color: p.inkMuted,
+                            ),
+                          ),
+                          trailing: selected
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 19,
+                                  color: p.accent,
+                                )
+                              : null,
+                          onTap: () => notifier.setAppLanguage(lang),
+                        );
+                      }).toList(),
+                    ),
+
+                    AgySectionLabel(t.appearanceSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: ReadingThemeMode.values.map((mode) {
+                        final selected = s.themeMode == mode;
+                        final mp = AgyPalette.forMode(mode);
+                        return ListTile(
+                          dense: true,
+                          leading: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: mp.canvas,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: selected ? p.accent : p.border,
+                                width: selected ? 2 : 1,
                               ),
-                        onTap: () {
-                          notifier.setFontFamily(font.family);
-                          notifier.setLineHeight(font.recommendedLineHeight);
-                        },
-                      );
-                    }).toList(),
-                  ),
+                            ),
+                          ),
+                          title: Text(
+                            t.themeLabel(mode),
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              fontWeight:
+                                  selected ? FontWeight.w600 : FontWeight.w400,
+                              color: p.ink,
+                            ),
+                          ),
+                          subtitle: Text(
+                            t.themeSubtitle(mode),
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12,
+                              color: p.inkMuted,
+                            ),
+                          ),
+                          trailing: selected
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 19,
+                                  color: p.accent,
+                                )
+                              : null,
+                          onTap: () => notifier.setThemeMode(mode),
+                        );
+                      }).toList(),
+                    ),
 
-                  const AgySectionLabel('تخصيص القراءة'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      _sliderTile(
-                        p,
-                        'حجم الخط',
-                        ArabicTextUtils.formatNumber(
-                          s.fontSize.round(),
-                          useArabicIndic: useAr,
-                        ),
-                        s.fontSize,
-                        15,
-                        34,
-                        19,
-                        notifier.setFontSize,
-                      ),
-                      _sliderTile(
-                        p,
-                        'تباعد الأسطر',
-                        ArabicTextUtils.formatNumber(
-                          s.lineHeight.toStringAsFixed(2),
-                          useArabicIndic: useAr,
-                        ),
-                        s.lineHeight,
-                        1.45,
-                        2.5,
-                        21,
-                        notifier.setLineHeight,
-                      ),
-                      SwitchListTile(
-                        dense: true,
-                        title: Text(
-                          'إظهار التشكيل',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
+                    AgySectionLabel(t.fontsSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: AppTypography.readingFonts.map((font) {
+                        final selected = s.fontFamily == font.family;
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            t.fontLabel(font.family),
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              fontWeight:
+                                  selected ? FontWeight.w600 : FontWeight.w400,
+                              color: p.ink,
+                            ),
                           ),
-                        ),
-                        value: s.showTashkeel,
-                        onChanged: (_) => notifier.toggleTashkeel(),
-                      ),
-                      SwitchListTile(
-                        dense: true,
-                        title: Text(
-                          'تمييز المتن عن الشرح',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
+                          subtitle: Text(
+                            t.fontSubtitle(font.family),
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12,
+                              color: p.inkMuted,
+                            ),
                           ),
-                        ),
-                        value: s.highlightMatn,
-                        onChanged: (_) => notifier.toggleHighlightMatn(),
-                      ),
-                      SwitchListTile(
-                        dense: true,
-                        title: Text(
-                          'الأرقام العربية الهندية',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
-                          ),
-                        ),
-                        value: s.useArabicNumerals,
-                        onChanged: (_) => notifier.toggleArabicNumerals(),
-                      ),
-                      SwitchListTile(
-                        dense: true,
-                        title: Text(
-                          'ضبط محاذاة السطور',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
-                          ),
-                        ),
-                        value: s.justifyText,
-                        onChanged: (_) => notifier.toggleJustifyText(),
-                      ),
-                    ],
-                  ),
+                          trailing: selected
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 19,
+                                  color: p.accent,
+                                )
+                              : Text(
+                                  font.sample,
+                                  textDirection: TextDirection.rtl,
+                                  style: TextStyle(
+                                    fontFamily: font.family,
+                                    fontSize: 14,
+                                    color: p.inkSubtle,
+                                  ),
+                                ),
+                          onTap: () {
+                            notifier.setFontFamily(font.family);
+                            notifier.setLineHeight(font.recommendedLineHeight);
+                          },
+                        );
+                      }).toList(),
+                    ),
 
-                  const AgySectionLabel('حول'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      ListTile(
-                        dense: true,
-                        title: const Text('عن الكتاب والمؤلف'),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: p.inkSubtle,
+                    AgySectionLabel(t.readingOptionsSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        _sliderTile(
+                          p,
+                          t.fontSizeLabel,
+                          ArabicTextUtils.formatNumber(
+                            s.fontSize.round(),
+                            useArabicIndic: useAr,
+                          ),
+                          s.fontSize,
+                          15,
+                          34,
+                          19,
+                          notifier.setFontSize,
                         ),
-                        onTap: onOpenBookOverview,
-                      ),
-                      ListTile(
-                        dense: true,
-                        title: const Text('عن المطوّرين'),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: p.inkSubtle,
+                        _sliderTile(
+                          p,
+                          t.lineSpacingLabel,
+                          ArabicTextUtils.formatNumber(
+                            s.lineHeight.toStringAsFixed(2),
+                            useArabicIndic: useAr,
+                          ),
+                          s.lineHeight,
+                          1.45,
+                          2.5,
+                          21,
+                          notifier.setLineHeight,
                         ),
-                        onTap: onOpenDevelopers,
-                      ),
-                      ListTile(
-                        dense: true,
-                        title: const Text('سياسة الخصوصية'),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: p.inkSubtle,
+                        _sliderTile(
+                          p,
+                          t.pageMarginsLabel,
+                          ArabicTextUtils.formatNumber(
+                            s.horizontalMargin.round(),
+                            useArabicIndic: useAr,
+                          ),
+                          s.horizontalMargin,
+                          12,
+                          40,
+                          14,
+                          notifier.setHorizontalMargin,
                         ),
-                        onTap: onOpenPrivacyPolicy,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Center(
-                    child: Text(
-                      'الإصدار ${ArabicTextUtils.formatNumber('3.1.0', useArabicIndic: useAr)}',
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12,
-                        color: p.inkSubtle,
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.showTashkeelToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.showTashkeel,
+                          onChanged: (_) => notifier.toggleTashkeel(),
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.highlightMatnToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.highlightMatn,
+                          onChanged: (_) => notifier.toggleHighlightMatn(),
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.arabicNumeralsToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.useArabicNumerals,
+                          onChanged: (_) => notifier.toggleArabicNumerals(),
+                        ),
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.justifyTextToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.justifyText,
+                          onChanged: (_) => notifier.toggleJustifyText(),
+                        ),
+                      ],
+                    ),
+
+                    AgySectionLabel(t.aboutSection),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        ListTile(
+                          dense: true,
+                          title: Text(t.aboutBookAndAuthor),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: p.inkSubtle,
+                          ),
+                          onTap: onOpenBookOverview,
+                        ),
+                        ListTile(
+                          dense: true,
+                          title: Text(t.aboutDevelopers),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: p.inkSubtle,
+                          ),
+                          onTap: onOpenDevelopers,
+                        ),
+                        ListTile(
+                          dense: true,
+                          title: Text(t.privacyPolicy),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: p.inkSubtle,
+                          ),
+                          onTap: onOpenPrivacyPolicy,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Center(
+                      child: Text(
+                        t.versionLabel('3.2.0', useArabicIndic: useAr),
+                        style: TextStyle(
+                          fontFamily: AppTypography.uiFont,
+                          fontSize: 12,
+                          color: p.inkSubtle,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -354,6 +429,7 @@ class SettingsScreen extends ConsumerWidget {
                   fontFamily: AppTypography.uiFont,
                   fontSize: 12.5,
                   color: p.inkMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

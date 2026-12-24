@@ -8,14 +8,6 @@ import '../../core/widgets/agy_primitives.dart';
 import '../../data/book_catalog.dart';
 import '../../state/providers.dart';
 
-/// Filter view selected from the top Home pill switcher (`كل الأبواب ⌄`).
-/// Values:
-/// - `null` => All 10 parts (all 90 chapters)
-/// - `1..10` => Specific major part
-/// - `-1` => Bookmarks view shortcut
-/// - `-2` => Highlights & Notes view shortcut
-/// - `-3` => Progress & History view shortcut
-/// - `-4` => Matn chapters only
 Future<void> showAgyPartsSwitcherSheet({
   required BuildContext context,
   required int? selectedScope,
@@ -24,6 +16,7 @@ Future<void> showAgyPartsSwitcherSheet({
   required VoidCallback onOpenLibraryHighlights,
   required VoidCallback onOpenLibraryProgress,
 }) {
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -41,18 +34,22 @@ Future<void> showAgyPartsSwitcherSheet({
         scrollController: scrollController,
         selectedScope: selectedScope,
         onSelectScope: (val) {
+          FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(ctx).pop();
           onSelectScope(val);
         },
         onOpenLibraryBookmarks: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(ctx).pop();
           onOpenLibraryBookmarks();
         },
         onOpenLibraryHighlights: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(ctx).pop();
           onOpenLibraryHighlights();
         },
         onOpenLibraryProgress: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(ctx).pop();
           onOpenLibraryProgress();
         },
@@ -97,6 +94,7 @@ class _PartsSwitcherSheetBodyState
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = ref.watch(appStringsProvider);
     final progress = ref.watch(readingProgressProvider);
     final bookmarks = ref.watch(bookmarksProvider);
     final highlights = ref.watch(highlightsProvider);
@@ -107,7 +105,12 @@ class _PartsSwitcherSheetBodyState
     final visibleParts = BookCatalog.parts.where((part) {
       if (normQ.isEmpty) return true;
       return ArabicTextUtils.normalizeForSearch(part.title).contains(normQ) ||
-          ArabicTextUtils.normalizeForSearch(part.subtitle).contains(normQ);
+          ArabicTextUtils.normalizeForSearch(part.subtitle).contains(normQ) ||
+          s.partTitle(part).toLowerCase().contains(_query.trim().toLowerCase()) ||
+          s
+              .partSubtitle(part)
+              .toLowerCase()
+              .contains(_query.trim().toLowerCase());
     }).toList();
 
     return Column(
@@ -128,14 +131,17 @@ class _PartsSwitcherSheetBodyState
             children: [
               AgyCircleButton(
                 icon: Icons.close_rounded,
-                tooltip: 'إغلاق',
+                tooltip: s.close,
                 size: 34,
                 backgroundColor: p.surfaceElevated,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  Navigator.of(context).pop();
+                },
               ),
               Expanded(
                 child: Text(
-                  'الأبواب والمكتبة',
+                  s.partsAndLibrary,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
@@ -154,6 +160,8 @@ class _PartsSwitcherSheetBodyState
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: _search,
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
             onChanged: (v) => setState(() => _query = v),
             style: TextStyle(
               fontFamily: AppTypography.uiFont,
@@ -161,8 +169,23 @@ class _PartsSwitcherSheetBodyState
               color: p.ink,
             ),
             decoration: InputDecoration(
-              hintText: 'تصفية الأبواب...',
-              prefixIcon: Icon(Icons.search_rounded, size: 19, color: p.inkMuted),
+              hintText: s.filterPartsHint,
+              prefixIcon:
+                  Icon(Icons.search_rounded, size: 19, color: p.inkMuted),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      tooltip: s.clear,
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 17,
+                        color: p.inkMuted,
+                      ),
+                    )
+                  : null,
               fillColor: p.surfaceElevated,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -171,95 +194,131 @@ class _PartsSwitcherSheetBodyState
         ),
         const SizedBox(height: 14),
         Expanded(
-          child: ListView(
+          child: Scrollbar(
             controller: widget.scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-            children: [
-              if (normQ.isEmpty) ...[
-                AgyGroupedCard(
-                  color: p.surfaceElevated,
-                  children: [
-                    _SheetRow(
-                      icon: Icons.menu_book_outlined,
-                      title: 'كل الأبواب',
-                      subtitle: ArabicTextUtils.formatChaptersCount(
-                        90,
-                        useArabicIndic: useAr,
-                      ),
-                      selected: widget.selectedScope == null,
-                      onTap: () => widget.onSelectScope(null),
-                    ),
-                    _SheetRow(
-                      icon: Icons.subject_rounded,
-                      title: 'الفصول ذات المتن المستقل',
-                      subtitle: 'للمراجعة السريعة لقواعد قطر الندى',
-                      selected: widget.selectedScope == -4,
-                      onTap: () => widget.onSelectScope(-4),
-                    ),
-                  ],
-                ),
-                const AgySectionLabel('مكتبتي'),
-                AgyGroupedCard(
-                  color: p.surfaceElevated,
-                  children: [
-                    _SheetRow(
-                      icon: Icons.bookmark_outline_rounded,
-                      title: 'العلامات المرجعية',
-                      subtitle:
-                          '${ArabicTextUtils.formatNumber(bookmarks.length, useArabicIndic: useAr)} محفوظ',
-                      dotColor: bookmarks.isNotEmpty ? p.dotOrange : null,
-                      selected: false,
-                      showChevron: true,
-                      onTap: widget.onOpenLibraryBookmarks,
-                    ),
-                    _SheetRow(
-                      icon: Icons.border_color_outlined,
-                      title: 'التظليلات والحواشي',
-                      subtitle:
-                          '${ArabicTextUtils.formatNumber(highlights.length, useArabicIndic: useAr)} ملاحظة',
-                      dotColor: highlights.isNotEmpty ? p.dotBlue : null,
-                      selected: false,
-                      showChevron: true,
-                      onTap: widget.onOpenLibraryHighlights,
-                    ),
-                    _SheetRow(
-                      icon: Icons.insights_outlined,
-                      title: 'التقدّم وسجل القراءة',
-                      subtitle:
-                          'أُنجز ${ArabicTextUtils.formatNumber(progress.completedChapters.length, useArabicIndic: useAr)} من ${ArabicTextUtils.formatNumber(90, useArabicIndic: useAr)}',
-                      selected: false,
-                      showChevron: true,
-                      onTap: widget.onOpenLibraryProgress,
-                    ),
-                  ],
-                ),
-              ],
-              const AgySectionLabel('أبواب الكتاب'),
-              AgyGroupedCard(
-                color: p.surfaceElevated,
-                children: visibleParts.map((part) {
-                  final partChapters = chapters
-                      .where((c) => c.meta.partNumber == part.number)
-                      .toList();
-                  final done = partChapters
-                      .where(
-                          (c) => progress.completedChapters.contains(c.index))
-                      .length;
-                  final allDone =
-                      partChapters.isNotEmpty && done == partChapters.length;
-
-                  return _SheetRow(
-                    icon: Icons.folder_outlined,
-                    title: part.title,
-                    subtitle:
-                        '${ArabicTextUtils.formatChaptersCount(part.chapterCount, useArabicIndic: useAr)} · أُنجز ${ArabicTextUtils.formatNumber(done, useArabicIndic: useAr)}',
-                    dotColor: allDone ? p.dotGreen : (done > 0 ? p.dotBlue : null),
-                    selected: widget.selectedScope == part.number,
-                    onTap: () => widget.onSelectScope(part.number),
-                  );
-                }).toList(),
+            child: ListView(
+              controller: widget.scrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                MediaQuery.viewPaddingOf(context).bottom + 24,
               ),
-            ],
+              children: [
+                if (normQ.isEmpty) ...[
+                  AgyGroupedCard(
+                    color: p.surfaceElevated,
+                    children: [
+                      _SheetRow(
+                        icon: Icons.menu_book_outlined,
+                        title: s.allParts,
+                        subtitle: s.formatChaptersCount(
+                          90,
+                          useArabicIndic: useAr,
+                        ),
+                        selected: widget.selectedScope == null,
+                        onTap: () => widget.onSelectScope(null),
+                      ),
+                      _SheetRow(
+                        icon: Icons.subject_rounded,
+                        title: s.matnChaptersTitle,
+                        subtitle: s.matnChaptersSubtitle,
+                        selected: widget.selectedScope == -4,
+                        onTap: () => widget.onSelectScope(-4),
+                      ),
+                    ],
+                  ),
+                  AgySectionLabel(s.myLibrary),
+                  AgyGroupedCard(
+                    color: p.surfaceElevated,
+                    children: [
+                      _SheetRow(
+                        icon: Icons.bookmark_outline_rounded,
+                        title: s.bookmarksTitle,
+                        subtitle: s.formatSavedBookmarks(
+                          bookmarks.length,
+                          useArabicIndic: useAr,
+                        ),
+                        dotColor: bookmarks.isNotEmpty ? p.dotOrange : null,
+                        selected: false,
+                        showChevron: true,
+                        onTap: widget.onOpenLibraryBookmarks,
+                      ),
+                      _SheetRow(
+                        icon: Icons.border_color_outlined,
+                        title: s.highlightsTitle,
+                        subtitle: s.formatNotesCount(
+                          highlights.length,
+                          useArabicIndic: useAr,
+                        ),
+                        dotColor: highlights.isNotEmpty ? p.dotBlue : null,
+                        selected: false,
+                        showChevron: true,
+                        onTap: widget.onOpenLibraryHighlights,
+                      ),
+                      _SheetRow(
+                        icon: Icons.insights_outlined,
+                        title: s.progressAndHistoryTitle,
+                        subtitle: s.formatCompletedOfTotal(
+                          progress.completedChapters.length,
+                          90,
+                          useArabicIndic: useAr,
+                        ),
+                        selected: false,
+                        showChevron: true,
+                        onTap: widget.onOpenLibraryProgress,
+                      ),
+                    ],
+                  ),
+                ],
+                AgySectionLabel(s.bookParts),
+                if (visibleParts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Text(
+                      s.noMatchingParts,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: AppTypography.uiFont,
+                        fontSize: 13.5,
+                        color: p.inkMuted,
+                      ),
+                    ),
+                  )
+                else
+                  AgyGroupedCard(
+                    color: p.surfaceElevated,
+                    children: visibleParts.map((part) {
+                      final partChapters = chapters
+                          .where((c) => c.meta.partNumber == part.number)
+                          .toList();
+                      final done = partChapters
+                          .where(
+                            (c) => progress.completedChapters.contains(c.index),
+                          )
+                          .length;
+                      final allDone =
+                          partChapters.isNotEmpty && done == partChapters.length;
+
+                      return _SheetRow(
+                        icon: Icons.folder_outlined,
+                        title: s.partTitle(part),
+                        subtitle: s.formatPartProgress(
+                          part.chapterCount,
+                          done,
+                          useArabicIndic: useAr,
+                        ),
+                        dotColor: allDone
+                            ? p.dotGreen
+                            : (done > 0 ? p.dotBlue : null),
+                        selected: widget.selectedScope == part.number,
+                        onTap: () => widget.onSelectScope(part.number),
+                      );
+                    }).toList(),
+                  ),
+              ],
+            ),
           ),
         ),
       ],

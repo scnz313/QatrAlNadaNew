@@ -144,6 +144,7 @@ class HighlightEntry {
   HighlightEntry copyWith({
     String? colorToken,
     String? note,
+    bool clearNote = false,
   }) {
     return HighlightEntry(
       id: id,
@@ -151,7 +152,7 @@ class HighlightEntry {
       paragraphIndex: paragraphIndex,
       text: text,
       colorToken: colorToken ?? this.colorToken,
-      note: note ?? this.note,
+      note: clearNote ? null : (note ?? this.note),
       createdAt: createdAt,
     );
   }
@@ -209,6 +210,7 @@ class ReadingHistoryEntry {
 @immutable
 class ReaderSettings {
   final ReadingThemeMode themeMode;
+  final String appLanguage; // 'ar' | 'en'
   final String fontFamily;
   final double fontSize;
   final double lineHeight;
@@ -222,20 +224,22 @@ class ReaderSettings {
 
   const ReaderSettings({
     this.themeMode = ReadingThemeMode.dark,
+    this.appLanguage = 'ar',
     this.fontFamily = 'Amiri',
-    this.fontSize = 21.0,
+    this.fontSize = 20.0,
     this.lineHeight = 1.95,
     this.horizontalMargin = 20.0,
     this.justifyText = true,
     this.showTashkeel = true,
     this.highlightMatn = true,
     this.matnOnlyMode = false,
-    this.showPaperTexture = true,
+    this.showPaperTexture = false,
     this.useArabicNumerals = true,
   });
 
   ReaderSettings copyWith({
     ReadingThemeMode? themeMode,
+    String? appLanguage,
     String? fontFamily,
     double? fontSize,
     double? lineHeight,
@@ -249,6 +253,7 @@ class ReaderSettings {
   }) {
     return ReaderSettings(
       themeMode: themeMode ?? this.themeMode,
+      appLanguage: appLanguage ?? this.appLanguage,
       fontFamily: fontFamily ?? this.fontFamily,
       fontSize: fontSize ?? this.fontSize,
       lineHeight: lineHeight ?? this.lineHeight,
@@ -264,6 +269,7 @@ class ReaderSettings {
 
   Map<String, dynamic> toJson() => {
         'themeMode': themeMode.id,
+        'appLanguage': appLanguage,
         'fontFamily': fontFamily,
         'fontSize': fontSize,
         'lineHeight': lineHeight,
@@ -277,19 +283,23 @@ class ReaderSettings {
       };
 
   factory ReaderSettings.fromJson(Map<String, dynamic> json) {
+    final lang = (json['appLanguage'] as String?) == 'en' ? 'en' : 'ar';
     return ReaderSettings(
       themeMode: ReadingThemeModeMeta.fromId(json['themeMode'] as String?),
+      appLanguage: lang,
       fontFamily: json['fontFamily'] as String? ?? 'Amiri',
-      fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 21.0).clamp(15.0, 34.0),
-      lineHeight: ((json['lineHeight'] as num?)?.toDouble() ?? 1.95).clamp(1.45, 2.5),
-      horizontalMargin:
-          ((json['horizontalMargin'] as num?)?.toDouble() ?? 20.0).clamp(12.0, 40.0),
+      fontSize:
+          ((json['fontSize'] as num?)?.toDouble() ?? 20.0).clamp(15.0, 34.0),
+      lineHeight:
+          ((json['lineHeight'] as num?)?.toDouble() ?? 1.95).clamp(1.45, 2.5),
+      horizontalMargin: ((json['horizontalMargin'] as num?)?.toDouble() ?? 20.0)
+          .clamp(12.0, 40.0),
       justifyText: json['justifyText'] as bool? ?? true,
       showTashkeel: json['showTashkeel'] as bool? ?? true,
       highlightMatn: json['highlightMatn'] as bool? ?? true,
       matnOnlyMode: json['matnOnlyMode'] as bool? ?? false,
-      showPaperTexture: json['showPaperTexture'] as bool? ?? true,
-      useArabicNumerals: json['useArabicNumerals'] as bool? ?? true,
+      showPaperTexture: json['showPaperTexture'] as bool? ?? false,
+      useArabicNumerals: json['useArabicNumerals'] as bool? ?? (lang == 'ar'),
     );
   }
 }

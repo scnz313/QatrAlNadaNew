@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/design/app_colors.dart';
 import 'core/design/app_theme.dart';
+import 'core/l10n/app_strings.dart';
 import 'features/about/about_developers_screen.dart';
 import 'features/about/book_overview_screen.dart';
 import 'features/about/privacy_policy_screen.dart';
@@ -22,12 +23,14 @@ class QatrAlNadaApp extends ConsumerWidget {
     final themeMode = ref.watch(
       readerSettingsProvider.select((s) => s.themeMode),
     );
+    final lang = ref.watch(appLanguageProvider);
+    final strings = AppStrings.of(lang);
 
     return MaterialApp(
-      title: 'شرح قطر الندى وبلّ الصدى',
+      title: strings.appTitle,
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      locale: lang.locale,
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -53,6 +56,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   int _selectedSplitChapter = 0;
   String? _splitHighlightQuery;
   bool _splitMatnOnly = false;
+  int _splitRequestToken = 0;
 
   void _openReader(
     BuildContext context,
@@ -61,11 +65,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     bool matnOnly = false,
     bool isWide = false,
   }) {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (isWide) {
       setState(() {
         _selectedSplitChapter = chapterIndex;
         _splitHighlightQuery = highlightQuery;
         _splitMatnOnly = matnOnly;
+        _splitRequestToken++;
       });
       return;
     }
@@ -80,9 +86,17 @@ class _AppShellState extends ConsumerState<AppShell> {
           openInMatnOnlyMode: matnOnly,
         ),
         transitionsBuilder: (_, animation, __, child) {
+          final curved =
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
           return FadeTransition(
-            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-            child: child,
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.025),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
           );
         },
       ),
@@ -90,6 +104,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _openPage(BuildContext context, Widget page) {
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
@@ -135,11 +150,14 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenBookOverview: () => _openPage(
           context,
           BookOverviewScreen(
-            onStartReading: () => _openReader(
-              context,
-              ref.read(readingProgressProvider).lastChapterIndex,
-              isWide: isWide,
-            ),
+            onStartReading: () {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              _openReader(
+                context,
+                ref.read(readingProgressProvider).lastChapterIndex,
+                isWide: isWide,
+              );
+            },
           ),
         ),
         onOpenDevelopers: () =>
@@ -188,6 +206,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   initialChapterIndex: _selectedSplitChapter,
                   highlightQuery: _splitHighlightQuery,
                   openInMatnOnlyMode: _splitMatnOnly,
+                  requestToken: _splitRequestToken,
                   embedded: true,
                   onChapterChanged: (idx) {
                     if (_selectedSplitChapter != idx && mounted) {

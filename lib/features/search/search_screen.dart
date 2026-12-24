@@ -9,8 +9,7 @@ import '../../data/book_catalog.dart';
 import '../../data/models/book_models.dart';
 import '../../state/providers.dart';
 
-/// Pure Antigravity Mobile-style Search page: circular back button + pill search bar,
-/// segmented scope pills, flat result rows with subtle blue match highlights.
+/// Pure Antigravity Mobile-style Search page with bilingual chrome and Arabic text search.
 class SearchScreen extends ConsumerStatefulWidget {
   final void Function(int chapterIndex, {String? highlightQuery}) onOpenChapter;
 
@@ -49,13 +48,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final t = ref.watch(appStringsProvider);
     final chaptersAsync = ref.watch(chaptersProvider);
     final recentSearches = ref.watch(recentSearchesProvider);
     final useAr = ref.watch(readerSettingsProvider).useArabicNumerals;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: p.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Minimal header with circular back button + pill search input
@@ -65,9 +67,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 children: [
                   AgyCircleButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: t.back,
                     size: 38,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      Navigator.of(context).pop();
+                    },
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -75,6 +80,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       controller: _controller,
                       autofocus: true,
                       textInputAction: TextInputAction.search,
+                      autocorrect: false,
                       onChanged: (v) => setState(() => _activeQuery = v.trim()),
                       onSubmitted: (v) => _applyQuery(v, saveToHistory: true),
                       style: TextStyle(
@@ -83,7 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         color: p.ink,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'ابحث في المتن أو الشرح...',
+                        hintText: t.searchHint,
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           size: 19,
@@ -91,7 +97,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                         suffixIcon: _activeQuery.isNotEmpty
                             ? IconButton(
-                                tooltip: 'مسح',
+                                tooltip: t.clear,
                                 onPressed: () => _applyQuery(''),
                                 icon: Icon(
                                   Icons.close_rounded,
@@ -138,7 +144,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               vertical: 6,
                             ),
                             child: Text(
-                              scope.labelAr,
+                              t.searchScopeLabel(scope),
                               style: TextStyle(
                                 fontFamily: AppTypography.uiFont,
                                 fontSize: 12.5,
@@ -163,92 +169,112 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 loading: () => const AgyLoadingState(),
                 error: (_, __) => AgyEmptyState(
                   icon: Icons.error_outline_rounded,
-                  title: 'تعذّر البحث',
-                  message: 'يرجى المحاولة مجدداً.',
-                  actionLabel: 'إعادة المحاولة',
+                  title: t.searchErrorTitle,
+                  message: t.loadBookErrorBody,
+                  actionLabel: t.retry,
                   onAction: () => ref.invalidate(chaptersProvider),
                 ),
                 data: (chapters) {
                   if (_activeQuery.isEmpty) {
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                      children: [
-                        if (recentSearches.isNotEmpty) ...[
-                          AgySectionLabel(
-                            'الأخيرة',
-                            trailing: 'مسح',
-                            onTrailingTap: () => ref
-                                .read(recentSearchesProvider.notifier)
-                                .clear(),
-                          ),
-                          AgyGroupedCard(
-                            color: p.surface,
-                            children: recentSearches
-                                .map(
-                                  (term) => ListTile(
-                                    dense: true,
-                                    leading: Icon(
-                                      Icons.history_rounded,
-                                      size: 17,
-                                      color: p.inkSubtle,
+                    return Scrollbar(
+                      child: ListView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          4,
+                          16,
+                          bottomInset + 28,
+                        ),
+                        children: [
+                          if (recentSearches.isNotEmpty) ...[
+                            AgySectionLabel(
+                              t.recentSearches,
+                              trailing: t.clear,
+                              onTrailingTap: () => ref
+                                  .read(recentSearchesProvider.notifier)
+                                  .clear(),
+                            ),
+                            AgyGroupedCard(
+                              color: p.surface,
+                              children: recentSearches
+                                  .map(
+                                    (term) => ListTile(
+                                      dense: true,
+                                      leading: Icon(
+                                        Icons.history_rounded,
+                                        size: 17,
+                                        color: p.inkSubtle,
+                                      ),
+                                      title: Text(
+                                        term,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.uiFont,
+                                          fontSize: 14,
+                                          color: p.ink,
+                                        ),
+                                      ),
+                                      trailing: IconButton(
+                                        tooltip: t.remove,
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 16,
+                                          color: p.inkSubtle,
+                                        ),
+                                        onPressed: () => ref
+                                            .read(
+                                              recentSearchesProvider.notifier,
+                                            )
+                                            .removeQuery(term),
+                                      ),
+                                      onTap: () => _applyQuery(
+                                        term,
+                                        saveToHistory: true,
+                                      ),
                                     ),
-                                    title: Text(
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                          AgySectionLabel(t.popularTopics),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children:
+                                BookCatalog.suggestedSearchTerms.map((term) {
+                              return Material(
+                                color: p.surface,
+                                shape: StadiumBorder(
+                                  side: BorderSide(color: p.border),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    _applyQuery(term, saveToHistory: true);
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 13,
+                                      vertical: 7,
+                                    ),
+                                    child: Text(
                                       term,
+                                      textDirection: TextDirection.rtl,
                                       style: TextStyle(
                                         fontFamily: AppTypography.uiFont,
-                                        fontSize: 14,
+                                        fontSize: 13,
                                         color: p.ink,
                                       ),
                                     ),
-                                    trailing: IconButton(
-                                      icon: Icon(
-                                        Icons.close_rounded,
-                                        size: 16,
-                                        color: p.inkSubtle,
-                                      ),
-                                      onPressed: () => ref
-                                          .read(recentSearchesProvider.notifier)
-                                          .removeQuery(term),
-                                    ),
-                                    onTap: () =>
-                                        _applyQuery(term, saveToHistory: true),
                                   ),
-                                )
-                                .toList(),
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ],
-                        const AgySectionLabel('موضوعات شائعة'),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: BookCatalog.suggestedSearchTerms.map((term) {
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(999),
-                              onTap: () =>
-                                  _applyQuery(term, saveToHistory: true),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: p.surface,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: p.border),
-                                ),
-                                child: Text(
-                                  term,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.uiFont,
-                                    fontSize: 13,
-                                    color: p.ink,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
+                      ),
                     );
                   }
 
@@ -261,10 +287,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   if (results.isEmpty) {
                     return AgyEmptyState(
                       icon: Icons.search_off_rounded,
-                      title: 'لا توجد نتائج',
-                      message: 'لم يُعثر على «$_activeQuery» ضمن نطاق ${_scope.labelAr}.',
-                      actionLabel:
-                          _scope != SearchScope.all ? 'البحث في الكل' : null,
+                      title: t.noResultsTitle,
+                      message: t.noResultsBody(
+                        _activeQuery,
+                        t.searchScopeLabel(_scope),
+                      ),
+                      actionLabel: _scope != SearchScope.all
+                          ? t.searchAllScopeAction
+                          : null,
                       onAction: _scope != SearchScope.all
                           ? () => setState(() => _scope = SearchScope.all)
                           : null,
@@ -276,122 +306,154 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     (sum, r) => sum + r.matchCount,
                   );
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                    itemCount: results.length + 1,
-                    separatorBuilder: (_, idx) => idx == 0
-                        ? const SizedBox(height: 6)
-                        : Divider(height: 0.75, color: p.divider),
-                    itemBuilder: (context, idx) {
-                      if (idx == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            '${ArabicTextUtils.formatMatchesCount(totalHits, useArabicIndic: useAr)} في ${ArabicTextUtils.formatChaptersCount(results.length, useArabicIndic: useAr)}',
-                            style: TextStyle(
-                              fontFamily: AppTypography.uiFont,
-                              fontSize: 12,
-                              color: p.inkMuted,
+                  return Scrollbar(
+                    child: ListView.separated(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        10,
+                        16,
+                        bottomInset + 28,
+                      ),
+                      itemCount: results.length + 1,
+                      separatorBuilder: (_, idx) => idx == 0
+                          ? const SizedBox(height: 6)
+                          : Divider(height: 0.75, color: p.divider),
+                      itemBuilder: (context, idx) {
+                        if (idx == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              t.formatMatchesSummary(
+                                totalHits,
+                                results.length,
+                                useArabicIndic: useAr,
+                              ),
+                              style: TextStyle(
+                                fontFamily: AppTypography.uiFont,
+                                fontSize: 12,
+                                color: p.inkMuted,
+                              ),
                             ),
-                          ),
-                        );
-                      }
-
-                      final item = results[idx - 1];
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          ref
-                              .read(recentSearchesProvider.notifier)
-                              .addQuery(_activeQuery);
-                          widget.onOpenChapter(
-                            item.chapter.index,
-                            highlightQuery: _activeQuery,
                           );
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 12,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
+                        }
+
+                        final item = results[idx - 1];
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            ref
+                                .read(recentSearchesProvider.notifier)
+                                .addQuery(_activeQuery);
+                            widget.onOpenChapter(
+                              item.chapter.index,
+                              highlightQuery: _activeQuery,
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Directionality(
+                                        textDirection: TextDirection.rtl,
+                                        child: Text.rich(
+                                          TextSpan(
+                                            children: ArabicTextUtils
+                                                .buildHighlightedSpans(
+                                              text: item.chapter.title,
+                                              query: _activeQuery,
+                                              baseStyle: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.uiFont,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: p.ink,
+                                              ),
+                                              highlightStyle: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.uiFont,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: p.searchMatchInk,
+                                                backgroundColor:
+                                                    p.searchMatchBg,
+                                              ),
+                                            ),
+                                          ),
+                                          textAlign: t.lang.isEnglish
+                                              ? TextAlign.left
+                                              : TextAlign.right,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      ArabicTextUtils.formatNumber(
+                                        item.matchCount,
+                                        useArabicIndic: useAr,
+                                      ),
+                                      style: TextStyle(
+                                        fontFamily: AppTypography.uiFont,
+                                        fontSize: 12,
+                                        color: p.inkSubtle,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (item.snippet.isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  Directionality(
+                                    textDirection: TextDirection.rtl,
                                     child: Text.rich(
                                       TextSpan(
                                         children: ArabicTextUtils
                                             .buildHighlightedSpans(
-                                          text: item.chapter.title,
+                                          text: item.snippet,
                                           query: _activeQuery,
                                           baseStyle: TextStyle(
-                                            fontFamily: AppTypography.uiFont,
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: p.ink,
+                                            fontFamily: AppTypography
+                                                .classicReadingFont,
+                                            fontSize: 15,
+                                            color: p.inkMuted,
+                                            height: 1.7,
                                           ),
                                           highlightStyle: TextStyle(
-                                            fontFamily: AppTypography.uiFont,
-                                            fontSize: 14.5,
+                                            fontFamily: AppTypography
+                                                .classicReadingFont,
+                                            fontSize: 15,
                                             fontWeight: FontWeight.w700,
                                             color: p.searchMatchInk,
                                             backgroundColor: p.searchMatchBg,
+                                            height: 1.7,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    ArabicTextUtils.formatNumber(
-                                      item.matchCount,
-                                      useArabicIndic: useAr,
-                                    ),
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.uiFont,
-                                      fontSize: 12,
-                                      color: p.inkSubtle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: t.lang.isEnglish
+                                          ? TextAlign.left
+                                          : TextAlign.right,
                                     ),
                                   ),
                                 ],
-                              ),
-                              if (item.snippet.isNotEmpty) ...[
-                                const SizedBox(height: 5),
-                                Text.rich(
-                                  TextSpan(
-                                    children:
-                                        ArabicTextUtils.buildHighlightedSpans(
-                                      text: item.snippet,
-                                      query: _activeQuery,
-                                      baseStyle: TextStyle(
-                                        fontFamily:
-                                            AppTypography.classicReadingFont,
-                                        fontSize: 15,
-                                        color: p.inkMuted,
-                                        height: 1.7,
-                                      ),
-                                      highlightStyle: TextStyle(
-                                        fontFamily:
-                                            AppTypography.classicReadingFont,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: p.searchMatchInk,
-                                        backgroundColor: p.searchMatchBg,
-                                        height: 1.7,
-                                      ),
-                                    ),
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   );
                 },
               ),

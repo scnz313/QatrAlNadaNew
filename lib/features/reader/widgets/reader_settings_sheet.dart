@@ -8,10 +8,12 @@ import '../../../core/widgets/agy_primitives.dart';
 import '../../../state/providers.dart';
 
 Future<void> showReaderSettingsSheet(BuildContext context) {
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
     backgroundColor: context.palette.surface,
     builder: (_) => const ReaderSettingsSheet(),
   );
@@ -24,13 +26,14 @@ class ReaderSettingsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final s = ref.watch(readerSettingsProvider);
+    final t = ref.watch(appStringsProvider);
     final notifier = ref.read(readerSettingsProvider.notifier);
     final useAr = s.useArabicNumerals;
 
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -52,13 +55,13 @@ class ReaderSettingsSheet extends ConsumerWidget {
                 children: [
                   AgyCircleButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'إغلاق',
+                    tooltip: t.close,
                     size: 34,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
                     child: Text(
-                      'إعدادات العرض',
+                      t.displaySettingsTitle,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
@@ -70,11 +73,11 @@ class ReaderSettingsSheet extends ConsumerWidget {
                   ),
                   TextButton(
                     onPressed: notifier.resetTypography,
-                    child: const Text('افتراضي'),
+                    child: Text(t.reset),
                   ),
                 ],
               ),
-              const AgySectionLabel('المظهر'),
+              AgySectionLabel(t.appearanceSection),
               AgyGroupedCard(
                 color: p.surfaceElevated,
                 children: [
@@ -102,7 +105,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  mode.labelAr,
+                                  t.themeLabel(mode),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: AppTypography.uiFont,
@@ -122,7 +125,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const AgySectionLabel('الخط'),
+              AgySectionLabel(t.fontSingleSection),
               AgyGroupedCard(
                 color: p.surfaceElevated,
                 children: [
@@ -152,7 +155,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                               ),
                             ),
                             child: Text(
-                              font.labelAr,
+                              t.fontLabel(font.family),
                               style: TextStyle(
                                 fontFamily: AppTypography.uiFont,
                                 fontSize: 13,
@@ -167,12 +170,12 @@ class ReaderSettingsSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const AgySectionLabel('القياس والتباعد'),
+              AgySectionLabel(t.sizeAndSpacingSection),
               AgyGroupedCard(
                 color: p.surfaceElevated,
                 children: [
                   _CompactSlider(
-                    label: 'حجم الخط',
+                    label: t.fontSizeLabel,
                     valueText: ArabicTextUtils.formatNumber(
                       s.fontSize.round(),
                       useArabicIndic: useAr,
@@ -184,7 +187,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                     onChanged: notifier.setFontSize,
                   ),
                   _CompactSlider(
-                    label: 'تباعد الأسطر',
+                    label: t.lineSpacingLabel,
                     valueText: ArabicTextUtils.formatNumber(
                       s.lineHeight.toStringAsFixed(2),
                       useArabicIndic: useAr,
@@ -196,7 +199,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                     onChanged: notifier.setLineHeight,
                   ),
                   _CompactSlider(
-                    label: 'الهوامش',
+                    label: t.pageMarginsLabel,
                     valueText: ArabicTextUtils.formatNumber(
                       s.horizontalMargin.round(),
                       useArabicIndic: useAr,
@@ -209,27 +212,27 @@ class ReaderSettingsSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const AgySectionLabel('خيارات النص'),
+              AgySectionLabel(t.textOptionsSection),
               AgyGroupedCard(
                 color: p.surfaceElevated,
                 children: [
                   _ToggleRow(
-                    title: 'إظهار التشكيل',
+                    title: t.showTashkeelToggle,
                     value: s.showTashkeel,
                     onChanged: (_) => notifier.toggleTashkeel(),
                   ),
                   _ToggleRow(
-                    title: 'تمييز المتن عن الشرح',
+                    title: t.highlightMatnToggle,
                     value: s.highlightMatn,
                     onChanged: (_) => notifier.toggleHighlightMatn(),
                   ),
                   _ToggleRow(
-                    title: 'وضع المتن فقط',
+                    title: t.matnOnlyModeToggle,
                     value: s.matnOnlyMode,
                     onChanged: (_) => notifier.toggleMatnOnlyMode(),
                   ),
                   _ToggleRow(
-                    title: 'ضبط محاذاة السطور',
+                    title: t.justifyTextToggle,
                     value: s.justifyText,
                     onChanged: (_) => notifier.toggleJustifyText(),
                   ),
@@ -286,6 +289,7 @@ class _CompactSlider extends StatelessWidget {
                   fontFamily: AppTypography.uiFont,
                   fontSize: 12.5,
                   color: p.inkMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

@@ -12,6 +12,7 @@ class AgyCircleButton extends StatelessWidget {
   final Color? iconColor;
   final Color? backgroundColor;
   final int? badgeCount;
+  final bool useTooltip;
 
   const AgyCircleButton({
     super.key,
@@ -22,56 +23,62 @@ class AgyCircleButton extends StatelessWidget {
     this.iconColor,
     this.backgroundColor,
     this.badgeCount,
+    this.useTooltip = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final button = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: backgroundColor ?? p.surfaceElevated,
+          shape: CircleBorder(side: BorderSide(color: p.border, width: 1)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: 19, color: iconColor ?? p.ink),
+            ),
+          ),
+        ),
+        if (badgeCount != null && badgeCount! > 0)
+          PositionedDirectional(
+            top: -2,
+            end: -2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: p.dotOrange,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$badgeCount',
+                style: const TextStyle(
+                  fontFamily: AppTypography.uiFont,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    if (!useTooltip) return button;
+
     return Semantics(
       button: true,
       label: tooltip,
       child: Tooltip(
         message: tooltip,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Material(
-              color: backgroundColor ?? p.surfaceElevated,
-              shape: CircleBorder(side: BorderSide(color: p.border, width: 1)),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onPressed,
-                customBorder: const CircleBorder(),
-                child: SizedBox(
-                  width: size,
-                  height: size,
-                  child: Icon(icon, size: 19, color: iconColor ?? p.ink),
-                ),
-              ),
-            ),
-            if (badgeCount != null && badgeCount! > 0)
-              Positioned(
-                top: -2,
-                left: -2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: p.dotOrange,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$badgeCount',
-                    style: const TextStyle(
-                      fontFamily: AppTypography.uiFont,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        child: button,
       ),
     );
   }

@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/widgets/agy_primitives.dart';
+import '../../state/providers.dart';
 
-class PrivacyPolicyScreen extends StatelessWidget {
+class PrivacyPolicyScreen extends ConsumerWidget {
   const PrivacyPolicyScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final t = ref.watch(appStringsProvider);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+
     return Scaffold(
       backgroundColor: p.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -21,13 +27,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 children: [
                   AgyCircleButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: t.back,
                     size: 36,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'سياسة الخصوصية',
+                    t.privacyPolicy,
                     style: TextStyle(
                       fontFamily: AppTypography.uiFont,
                       fontSize: 16.5,
@@ -40,23 +46,18 @@ class PrivacyPolicyScreen extends StatelessWidget {
             ),
             Divider(height: 0.75, color: p.divider),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      _item(p, 'الخصوصية أولاً',
-                          'لا يطلب التطبيق حساباً ولا يجمع أي بيانات شخصية ولا يتتبع استخدامك.'),
-                      _item(p, 'تخزين محلي فقط',
-                          'تُحفظ الإعدادات وموضع القراءة والعلامات والملاحظات محلياً على جهازك بالكامل.'),
-                      _item(p, 'العمل دون اتصال',
-                          'يعمل التطبيق بالكامل دون إنترنت. ولا تُفتح الروابط الخارجية إلا عند نقرك عليها.'),
-                      _item(p, 'التواصل',
-                          'USMAN BHAT · apps.usmanbhatt@gmail.com'),
-                    ],
-                  ),
-                ],
+              child: Scrollbar(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset + 24),
+                  children: [
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: t.privacyItems
+                          .map((item) => _item(p, item.$1, item.$2))
+                          .toList(),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

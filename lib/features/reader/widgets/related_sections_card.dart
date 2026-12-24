@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/widgets/agy_primitives.dart';
 import '../../../data/models/book_models.dart';
+import '../../../state/providers.dart';
 
 /// Clean grouped footer at the end of a chapter (`dashboard.jpg` / `devices.jpg` flat rows).
-class RelatedSectionsCard extends StatelessWidget {
+class RelatedSectionsCard extends ConsumerWidget {
   final BookChapter currentChapter;
   final List<BookChapter> allChapters;
   final bool isCompleted;
@@ -25,8 +27,9 @@ class RelatedSectionsCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final t = ref.watch(appStringsProvider);
     final idx = currentChapter.index;
     final prevChapter = idx > 0 ? allChapters[idx - 1] : null;
     final nextChapter =
@@ -52,7 +55,7 @@ class RelatedSectionsCard extends StatelessWidget {
                   color: isCompleted ? p.dotGreen : p.inkMuted,
                 ),
                 title: Text(
-                  isCompleted ? 'أُنجزت قراءة هذا الفصل' : 'وضع علامة «مقروء»',
+                  isCompleted ? t.chapterCompleted : t.markCompleted,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
                     fontSize: 14,
@@ -64,10 +67,13 @@ class RelatedSectionsCard extends StatelessWidget {
               if (nextChapter != null)
                 ListTile(
                   dense: true,
-                  leading:
-                      Icon(Icons.arrow_forward_rounded, size: 18, color: p.accent),
+                  leading: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: p.accent,
+                  ),
                   title: Text(
-                    'التالي · ${nextChapter.title}',
+                    '${t.nextLabel} · ${nextChapter.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -82,10 +88,13 @@ class RelatedSectionsCard extends StatelessWidget {
               if (prevChapter != null)
                 ListTile(
                   dense: true,
-                  leading:
-                      Icon(Icons.arrow_back_rounded, size: 18, color: p.inkMuted),
+                  leading: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 18,
+                    color: p.inkMuted,
+                  ),
                   title: Text(
-                    'السابق · ${prevChapter.title}',
+                    '${t.prevLabel} · ${prevChapter.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

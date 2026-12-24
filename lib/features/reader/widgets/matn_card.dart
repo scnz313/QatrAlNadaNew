@@ -4,24 +4,29 @@ import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
 
 /// Restrained Antigravity-style callout block distinguishing Ibn Hishām's original *Matn*.
-/// Uses a quiet tonal fill and razor-thin neutral vertical rule instead of loud colored boxes.
+/// The Arabic prose and its right-edge accent rule always remain RTL even in English UI mode.
 class MatnCard extends StatelessWidget {
   final List<Widget> children;
   final bool highlighted;
+  final String label;
 
   const MatnCard({
     super.key,
     required this.children,
     required this.highlighted,
+    this.label = 'المتن',
   });
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     if (!highlighted) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       );
     }
 
@@ -51,7 +56,7 @@ class MatnCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'المتن',
+                      label,
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
                         fontSize: 11.5,
@@ -60,7 +65,13 @@ class MatnCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ...children,
+                    Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
                   ],
                 ),
               ),

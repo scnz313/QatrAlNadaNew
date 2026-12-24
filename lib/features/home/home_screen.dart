@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_typography.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/widgets/agy_primitives.dart';
 import '../../data/book_catalog.dart';
@@ -12,10 +13,10 @@ import '../chapters/agy_parts_sheet.dart';
 
 enum _HomeReadFilter { all, unread, completed, bookmarked }
 
-/// Pure Antigravity Mobile-style Home dashboard (`dashboard.jpg` / `devices.jpg`):
-/// - Clean top bar: QatrDropMark + `كل الأبواب ⌄` pill switcher + `(Filter | Settings)` capsule
-/// - Flat monochrome typographic chapter rows grouped quietly by part with tiny status dots
-/// - Signature floating bottom search pill + circular Library/Search button (NO bulky bottom nav bar)
+/// Pure Antigravity Mobile-style Home dashboard with bilingual Arabic/English chrome:
+/// - Top bar: QatrDropMark + scope switcher pill + trailing `(Filter | Settings)` capsule
+/// - Flat monochrome typographic chapter rows grouped by part with tiny status dots
+/// - Floating bottom search pill + circular Library/Bookmarks button
 class HomeScreen extends ConsumerStatefulWidget {
   final void Function(int chapterIndex, {String? highlightQuery, bool matnOnly})
       onOpenChapter;
@@ -43,10 +44,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   _HomeReadFilter _readFilter = _HomeReadFilter.all;
   final Set<int> _collapsedParts = {};
 
-  String get _scopeLabel {
-    if (_selectedScope == null) return 'كل الأبواب';
-    if (_selectedScope == -4) return 'المتن فقط';
-    return BookCatalog.partByNumber(_selectedScope!).title;
+  String _scopeLabel(AppStrings s) {
+    if (_selectedScope == null) return s.allParts;
+    if (_selectedScope == -4) return s.matnOnlyLabel;
+    return s.partTitle(BookCatalog.partByNumber(_selectedScope!));
   }
 
   int get _activeFilterCount => _readFilter == _HomeReadFilter.all ? 0 : 1;
@@ -54,6 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = ref.watch(appStringsProvider);
     final chaptersAsync = ref.watch(chaptersProvider);
     final progress = ref.watch(readingProgressProvider);
     final bookmarks = ref.watch(bookmarksProvider);
@@ -117,7 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     const SizedBox(width: 7),
                                     Flexible(
                                       child: Text(
-                                        _scopeLabel,
+                                        _scopeLabel(s),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -142,27 +144,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      // Dual-icon capsule (`Filter | Settings`)
+                      // Dual-icon capsule (`Filter | Settings`) pinned to trailing edge
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
                           AgyActionCapsule(
                             leading: _CapsuleIconButton(
                               icon: Icons.filter_list_rounded,
-                              tooltip: 'تصفية',
+                              tooltip: s.filter,
                               active: _readFilter != _HomeReadFilter.all,
-                              onPressed: _showFilterMenu,
+                              onPressed: () => _showFilterMenu(s),
                             ),
                             trailing: _CapsuleIconButton(
                               icon: Icons.settings_outlined,
-                              tooltip: 'الإعدادات',
+                              tooltip: s.settings,
                               onPressed: widget.onOpenSettings,
                             ),
                           ),
                           if (_activeFilterCount > 0)
-                            Positioned(
+                            PositionedDirectional(
                               top: -4,
-                              right: -2,
+                              start: -2,
                               child: Container(
                                 width: 16,
                                 height: 16,
@@ -181,6 +183,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -197,9 +202,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     loading: () => const AgyLoadingState(),
                     error: (_, __) => AgyEmptyState(
                       icon: Icons.error_outline_rounded,
-                      title: 'تعذّر تحميل الكتاب',
-                      message: 'يرجى إعادة المحاولة.',
-                      actionLabel: 'إعادة المحاولة',
+                      title: s.loadBookErrorTitle,
+                      message: s.loadBookErrorBody,
+                      actionLabel: s.retry,
                       onAction: () => ref.invalidate(chaptersProvider),
                     ),
                     data: (chapters) {
@@ -232,10 +237,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (filtered.isEmpty) {
                         return AgyEmptyState(
                           icon: Icons.filter_alt_off_outlined,
-                          title: 'لا توجد فصول مطابقة',
-                          message:
-                              'لا توجد فصول ضمن التصفية الحالية. يمكنك عرض كل الأبواب.',
-                          actionLabel: 'إظهار الكل',
+                          title: s.noMatchingChaptersTitle,
+                          message: s.noMatchingChaptersBody,
+                          actionLabel: s.showAll,
                           onAction: () => setState(() {
                             _readFilter = _HomeReadFilter.all;
                             _selectedScope = null;
@@ -250,91 +254,106 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         grouped.putIfAbsent(part, () => []).add(ch);
                       }
                       final partEntries = grouped.entries.toList();
+                      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-                      return ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
-                        children: [
-                          // Pinned Continue Reading row (matches `Unread` top rows in `dashboard.jpg`)
-                          if (_readFilter == _HomeReadFilter.all &&
-                              _selectedScope == null) ...[
-                            AgySectionLabel(
-                              hasResume ? 'متابعة القراءة' : 'الكتاب',
-                              trailing:
-                                  '${ArabicTextUtils.formatNumber(progress.completedChapters.length, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(chapters.length, useArabicIndic: useAr)}',
-                            ),
-                            _ChapterListRow(
-                              title: hasResume
-                                  ? chapters[lastIdx].title
-                                  : 'شرح قطر الندى وبلّ الصدى',
-                              meta: hasResume
-                                  ? '${ArabicTextUtils.formatNumber((progress.lastChapterFraction * 100).round(), useArabicIndic: useAr)}٪'
-                                  : 'ابدأ',
-                              dotColor: p.dotOrange,
-                              isSelected: widget.activeChapterIndex == lastIdx,
-                              onTap: () => widget.onOpenChapter(
-                                hasResume ? lastIdx : 0,
+                      return Scrollbar(
+                        child: ListView(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            4,
+                            16,
+                            bottomInset + 96,
+                          ),
+                          children: [
+                            // Pinned Continue Reading row
+                            if (_readFilter == _HomeReadFilter.all &&
+                                _selectedScope == null) ...[
+                              AgySectionLabel(
+                                hasResume ? s.continueReading : s.bookSection,
+                                trailing:
+                                    '${ArabicTextUtils.formatNumber(progress.completedChapters.length, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(chapters.length, useArabicIndic: useAr)}',
                               ),
-                            ),
-                          ],
-
-                          if (_readFilter != _HomeReadFilter.all) ...[
-                            AgySectionLabel(
-                              _filterLabel(_readFilter),
-                              trailing: 'مسح',
-                              onTrailingTap: () => setState(
-                                () => _readFilter = _HomeReadFilter.all,
-                              ),
-                            ),
-                          ],
-
-                          // Clean folder-grouped chapters (`pulse-api` / `checkout-web` in `devices.jpg`)
-                          for (final entry in partEntries) ...[
-                            _PartGroupHeader(
-                              part: entry.key,
-                              collapsed:
-                                  _collapsedParts.contains(entry.key.number),
-                              countLabel: ArabicTextUtils.formatNumber(
-                                entry.value.length,
-                                useArabicIndic: useAr,
-                              ),
-                              onTap: () {
-                                setState(() {
-                                  if (_collapsedParts
-                                      .contains(entry.key.number)) {
-                                    _collapsedParts.remove(entry.key.number);
-                                  } else {
-                                    _collapsedParts.add(entry.key.number);
-                                  }
-                                });
-                              },
-                            ),
-                            if (!_collapsedParts.contains(entry.key.number))
-                              for (final ch in entry.value)
-                                _ChapterListRow(
-                                  title: ch.title,
-                                  meta: ArabicTextUtils.formatNumber(
-                                    ch.id,
-                                    useArabicIndic: useAr,
-                                  ),
-                                  dotColor: bookmarkedSet.contains(ch.index)
-                                      ? p.dotOrange
-                                      : progress.completedChapters
-                                              .contains(ch.index)
-                                          ? p.dotGreen
-                                          : (ch.index == lastIdx && hasResume)
-                                              ? p.dotBlue
-                                              : null,
-                                  isMuted: progress.completedChapters
-                                      .contains(ch.index),
-                                  isSelected:
-                                      widget.activeChapterIndex == ch.index,
-                                  onTap: () => widget.onOpenChapter(
-                                    ch.index,
-                                    matnOnly: _selectedScope == -4,
-                                  ),
+                              _ChapterListRow(
+                                title: hasResume
+                                    ? chapters[lastIdx].title
+                                    : s.appTitle,
+                                isArabicTitle: hasResume || s.isAr,
+                                meta: hasResume
+                                    ? s.formatPercent(
+                                        (progress.lastChapterFraction * 100)
+                                            .round(),
+                                        useArabicIndic: useAr,
+                                      )
+                                    : s.start,
+                                dotColor: p.dotOrange,
+                                isSelected:
+                                    widget.activeChapterIndex == lastIdx,
+                                onTap: () => widget.onOpenChapter(
+                                  hasResume ? lastIdx : 0,
                                 ),
+                              ),
+                            ],
+
+                            if (_readFilter != _HomeReadFilter.all) ...[
+                              AgySectionLabel(
+                                _filterLabel(s, _readFilter),
+                                trailing: s.clear,
+                                onTrailingTap: () => setState(
+                                  () => _readFilter = _HomeReadFilter.all,
+                                ),
+                              ),
+                            ],
+
+                            // Clean folder-grouped chapters
+                            for (final entry in partEntries) ...[
+                              _PartGroupHeader(
+                                title: s.partTitle(entry.key),
+                                collapsed:
+                                    _collapsedParts.contains(entry.key.number),
+                                countLabel: ArabicTextUtils.formatNumber(
+                                  entry.value.length,
+                                  useArabicIndic: useAr,
+                                ),
+                                onTap: () {
+                                  setState(() {
+                                    if (_collapsedParts
+                                        .contains(entry.key.number)) {
+                                      _collapsedParts.remove(entry.key.number);
+                                    } else {
+                                      _collapsedParts.add(entry.key.number);
+                                    }
+                                  });
+                                },
+                              ),
+                              if (!_collapsedParts.contains(entry.key.number))
+                                for (final ch in entry.value)
+                                  _ChapterListRow(
+                                    title: ch.title,
+                                    isArabicTitle: true,
+                                    meta: ArabicTextUtils.formatNumber(
+                                      ch.id,
+                                      useArabicIndic: useAr,
+                                    ),
+                                    dotColor: bookmarkedSet.contains(ch.index)
+                                        ? p.dotOrange
+                                        : progress.completedChapters
+                                                .contains(ch.index)
+                                            ? p.dotGreen
+                                            : (ch.index == lastIdx && hasResume)
+                                                ? p.dotBlue
+                                                : null,
+                                    isMuted: progress.completedChapters
+                                        .contains(ch.index),
+                                    isSelected:
+                                        widget.activeChapterIndex == ch.index,
+                                    onTap: () => widget.onOpenChapter(
+                                      ch.index,
+                                      matnOnly: _selectedScope == -4,
+                                    ),
+                                  ),
+                            ],
                           ],
-                        ],
+                        ),
                       );
                     },
                   ),
@@ -342,85 +361,80 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
 
-            // Signature Floating Bottom Pill Bar (`+ Ask anything` + Circle button from `dashboard.jpg`)
+            // Signature Floating Bottom Pill Bar
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: IgnorePointer(
-                ignoring: false,
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    18,
-                    16,
-                    MediaQuery.of(context).padding.bottom + 14,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  18,
+                  16,
+                  MediaQuery.viewPaddingOf(context).bottom + 14,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      p.canvas.withValues(alpha: 0),
+                      p.canvas.withValues(alpha: 0.92),
+                      p.canvas,
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        p.canvas.withValues(alpha: 0),
-                        p.canvas.withValues(alpha: 0.92),
-                        p.canvas,
-                      ],
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Material(
-                          color: p.surfaceElevated,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(999),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: widget.onOpenSearch,
-                            child: Container(
-                              height: 48,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: p.border, width: 1),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search_rounded,
-                                    size: 19,
-                                    color: p.inkMuted,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      'ابحث في المتن أو الشرح...',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: AppTypography.uiFont,
-                                        fontSize: 14,
-                                        color: p.inkMuted,
-                                      ),
+                          onTap: widget.onOpenSearch,
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: p.border, width: 1),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search_rounded,
+                                  size: 19,
+                                  color: p.inkMuted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    s.searchHint,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 14,
+                                      color: p.inkMuted,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      AgyCircleButton(
-                        icon: Icons.bookmark_outline_rounded,
-                        tooltip: 'المكتبة والعلامات',
-                        size: 48,
-                        badgeCount:
-                            bookmarks.isNotEmpty ? bookmarks.length : null,
-                        onPressed: () => widget.onOpenLibraryTab(0),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    AgyCircleButton(
+                      icon: Icons.bookmark_outline_rounded,
+                      tooltip: s.libraryAndBookmarks,
+                      size: 48,
+                      badgeCount: bookmarks.isNotEmpty ? bookmarks.length : null,
+                      onPressed: () => widget.onOpenLibraryTab(0),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -430,20 +444,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  String _filterLabel(_HomeReadFilter filter) {
+  String _filterLabel(AppStrings s, _HomeReadFilter filter) {
     switch (filter) {
       case _HomeReadFilter.all:
-        return 'الكل';
+        return s.filterAll;
       case _HomeReadFilter.unread:
-        return 'غير مقروء';
+        return s.filterUnread;
       case _HomeReadFilter.completed:
-        return 'مقروء';
+        return s.filterCompleted;
       case _HomeReadFilter.bookmarked:
-        return 'العلامات المرجعية';
+        return s.filterBookmarked;
     }
   }
 
-  void _showFilterMenu() {
+  void _showFilterMenu(AppStrings s) {
     final p = context.palette;
     showModalBottomSheet<void>(
       context: context,
@@ -470,7 +484,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'تصفية الفصول',
+                s.filterChaptersTitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTypography.uiFont,
@@ -487,7 +501,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   return ListTile(
                     dense: true,
                     title: Text(
-                      _filterLabel(filter),
+                      _filterLabel(s, filter),
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
                         fontSize: 14.5,
@@ -545,13 +559,13 @@ class _CapsuleIconButton extends StatelessWidget {
 }
 
 class _PartGroupHeader extends StatelessWidget {
-  final BookPart part;
+  final String title;
   final bool collapsed;
   final String countLabel;
   final VoidCallback onTap;
 
   const _PartGroupHeader({
-    required this.part,
+    required this.title,
     required this.collapsed,
     required this.countLabel,
     required this.onTap,
@@ -560,6 +574,7 @@ class _PartGroupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
@@ -571,7 +586,7 @@ class _PartGroupHeader extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                part.title,
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -588,11 +603,12 @@ class _PartGroupHeader extends StatelessWidget {
                 fontFamily: AppTypography.uiFont,
                 fontSize: 11.5,
                 color: p.inkSubtle,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(width: 4),
             AnimatedRotation(
-              turns: collapsed ? 0.25 : 0,
+              turns: collapsed ? (isRtl ? 0.25 : -0.25) : 0,
               duration: const Duration(milliseconds: 160),
               child: Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -607,9 +623,10 @@ class _PartGroupHeader extends StatelessWidget {
   }
 }
 
-/// Pure flat typographic row inspired directly by `dashboard.jpg` (`Unread`) and `devices.jpg`.
+/// Pure flat typographic row inspired directly by `dashboard.jpg` and `devices.jpg`.
 class _ChapterListRow extends StatelessWidget {
   final String title;
+  final bool isArabicTitle;
   final String meta;
   final Color? dotColor;
   final bool isMuted;
@@ -618,6 +635,7 @@ class _ChapterListRow extends StatelessWidget {
 
   const _ChapterListRow({
     required this.title,
+    this.isArabicTitle = true,
     required this.meta,
     this.dotColor,
     this.isMuted = false,
@@ -628,6 +646,7 @@ class _ChapterListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final uiIsLtr = Directionality.of(context) == TextDirection.ltr;
     return Material(
       color: isSelected ? p.surfaceElevated : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
@@ -643,6 +662,9 @@ class _ChapterListRow extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textDirection:
+                      isArabicTitle ? TextDirection.rtl : TextDirection.ltr,
+                  textAlign: uiIsLtr ? TextAlign.left : TextAlign.right,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
                     fontSize: 14.5,
@@ -658,6 +680,7 @@ class _ChapterListRow extends StatelessWidget {
                   fontFamily: AppTypography.uiFont,
                   fontSize: 12,
                   color: p.inkSubtle,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 10),

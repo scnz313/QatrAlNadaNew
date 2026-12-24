@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/app_colors.dart';
+import '../core/l10n/app_strings.dart';
 import '../data/book_repository.dart';
 import '../data/local_storage_service.dart';
 import '../data/models/book_models.dart';
@@ -16,9 +17,6 @@ final localStorageProvider = Provider<LocalStorageService>((ref) {
 final chaptersProvider = FutureProvider<List<BookChapter>>((ref) async {
   return ref.read(bookRepositoryProvider).loadChapters();
 });
-
-/// Active bottom-navigation tab index: 0 Home, 1 Search, 2 Library, 3 Settings.
-final shellTabProvider = StateProvider<int>((ref) => 0);
 
 /// Persistent reader settings notifier.
 class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
@@ -40,6 +38,13 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
 
   void setThemeMode(ReadingThemeMode mode) =>
       _update(state.copyWith(themeMode: mode));
+
+  void setAppLanguage(AppLanguage lang) => _update(
+        state.copyWith(
+          appLanguage: lang.code,
+          useArabicNumerals: lang.isArabic,
+        ),
+      );
 
   void setFontFamily(String family) =>
       _update(state.copyWith(fontFamily: family));
@@ -69,6 +74,12 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
   void toggleMatnOnlyMode() =>
       _update(state.copyWith(matnOnlyMode: !state.matnOnlyMode));
 
+  void setMatnOnlyMode(bool enabled) {
+    if (state.matnOnlyMode != enabled) {
+      _update(state.copyWith(matnOnlyMode: enabled));
+    }
+  }
+
   void togglePaperTexture() =>
       _update(state.copyWith(showPaperTexture: !state.showPaperTexture));
 
@@ -93,6 +104,15 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
 final readerSettingsProvider =
     StateNotifierProvider<ReaderSettingsNotifier, ReaderSettings>((ref) {
   return ReaderSettingsNotifier(ref.read(localStorageProvider));
+});
+
+final appLanguageProvider = Provider<AppLanguage>((ref) {
+  final code = ref.watch(readerSettingsProvider.select((s) => s.appLanguage));
+  return AppLanguage.fromCode(code);
+});
+
+final appStringsProvider = Provider<AppStrings>((ref) {
+  return AppStrings.of(ref.watch(appLanguageProvider));
 });
 
 /// Persistent reading progress & completion notifier.
@@ -198,6 +218,14 @@ class BookmarksNotifier extends StateNotifier<List<BookmarkEntry>> {
     _storage.saveBookmarks(next);
   }
 
+  void restoreBookmark(BookmarkEntry entry) {
+    final next = List<BookmarkEntry>.from(state);
+    next.removeWhere((b) => b.chapterIndex == entry.chapterIndex);
+    next.insert(0, entry);
+    state = next;
+    _storage.saveBookmarks(next);
+  }
+
   void removeAt(int chapterIndex) {
     final next = state.where((b) => b.chapterIndex != chapterIndex).toList();
     state = next;
@@ -235,6 +263,8 @@ class HighlightsNotifier extends StateNotifier<List<HighlightEntry>> {
     required String colorToken,
     String? note,
   }) {
+    final trimmed = note?.trim();
+    final hasNote = trimmed != null && trimmed.isNotEmpty;
     final next = List<HighlightEntry>.from(state);
     final existing = next.indexWhere(
       (h) =>
@@ -243,7 +273,8 @@ class HighlightsNotifier extends StateNotifier<List<HighlightEntry>> {
     if (existing >= 0) {
       next[existing] = next[existing].copyWith(
         colorToken: colorToken,
-        note: note,
+        note: hasNote ? trimmed : null,
+        clearNote: !hasNote,
       );
     } else {
       next.insert(
@@ -254,7 +285,7 @@ class HighlightsNotifier extends StateNotifier<List<HighlightEntry>> {
           paragraphIndex: paragraphIndex,
           text: text,
           colorToken: colorToken,
-          note: (note != null && note.trim().isNotEmpty) ? note.trim() : null,
+          note: hasNote ? trimmed : null,
           createdAt: DateTime.now(),
         ),
       );

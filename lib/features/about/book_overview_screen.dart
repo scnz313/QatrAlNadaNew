@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_typography.dart';
+import '../../core/utils/arabic_text_utils.dart';
 import '../../core/widgets/agy_primitives.dart';
-import '../../data/book_catalog.dart';
+import '../../state/providers.dart';
 
-/// Clean, zero-slop Book Overview screen matching Antigravity Mobile aesthetics.
+/// Clean, zero-slop Book Overview screen with bilingual Arabic/English support.
 class BookOverviewScreen extends ConsumerWidget {
   final VoidCallback? onStartReading;
 
@@ -15,10 +16,14 @@ class BookOverviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final t = ref.watch(appStringsProvider);
+    final useAr = ref.watch(readerSettingsProvider).useArabicNumerals;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: p.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -27,13 +32,13 @@ class BookOverviewScreen extends ConsumerWidget {
                 children: [
                   AgyCircleButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: t.back,
                     size: 36,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'عن الكتاب والمؤلف',
+                    t.aboutBookAndAuthor,
                     style: TextStyle(
                       fontFamily: AppTypography.uiFont,
                       fontSize: 16.5,
@@ -46,110 +51,112 @@ class BookOverviewScreen extends ConsumerWidget {
             ),
             Divider(height: 0.75, color: p.divider),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-                children: [
-                  Row(
-                    children: [
-                      const QatrDropMark(size: 30),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              BookCatalog.bookTitleAr,
-                              style: TextStyle(
-                                fontFamily: AppTypography.uiFont,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                                color: p.ink,
+              child: Scrollbar(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 20, 16, bottomInset + 32),
+                  children: [
+                    Row(
+                      children: [
+                        const QatrDropMark(size: 30),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.appTitle,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.uiFont,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.ink,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${BookCatalog.authorShortAr} · ${BookCatalog.authorYearsAr}',
-                              style: TextStyle(
-                                fontFamily: AppTypography.uiFont,
-                                fontSize: 12.5,
-                                color: p.inkMuted,
+                              Text(
+                                '${t.authorShort} · ${t.authorYears}',
+                                style: TextStyle(
+                                  fontFamily: AppTypography.uiFont,
+                                  fontSize: 12.5,
+                                  color: p.inkMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (onStartReading != null) ...[
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton(
+                          onPressed: () => onStartReading!.call(),
+                          child: Text(t.openBook),
                         ),
                       ),
                     ],
-                  ),
-                  if (onStartReading != null) ...[
-                    const SizedBox(height: 16),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          onStartReading!.call();
-                        },
-                        child: const Text('فتح الكتاب'),
-                      ),
+                    AgySectionLabel(t.overviewSectionBook),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(
+                            t.overviewBookBody,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                              height: 1.75,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    AgySectionLabel(t.overviewCurriculumTitle),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        for (int i = 0;
+                            i < t.overviewCurriculumSteps.length;
+                            i++)
+                          _StepRow(
+                            number: ArabicTextUtils.formatNumber(
+                              i + 1,
+                              useArabicIndic: useAr,
+                            ),
+                            title: t.overviewCurriculumSteps[i],
+                            current: i == 1,
+                          ),
+                      ],
+                    ),
+                    AgySectionLabel(t.overviewAuthorTitle),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(
+                            t.overviewAuthorBody,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                              height: 1.75,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    AgySectionLabel(t.overviewCommentariesTitle),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: t.overviewCommentaries
+                          .map((line) => _plainRow(p, line))
+                          .toList(),
                     ),
                   ],
-                  const AgySectionLabel('عن الكتاب'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                          '«شرح قطر الندى وبلّ الصدى» من أوسع كتب النحو العربي انتشاراً وتدريساً. صاغ الإمام ابن هشام أولاً أصله الموجز «متن قطر الندى»، ثم وضع عليه شرحاً محرَّراً يتناول أبواب النحو من الكلمة والكلام حتى العدد وموانع الصرف والتعجب والوقف وهمزة الوصل.',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
-                            height: 1.75,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const AgySectionLabel('التدرّج النحوي'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: const [
-                      _StepRow(number: '١', title: 'متن الآجرومية', current: false),
-                      _StepRow(number: '٢', title: 'قطر الندى وبلّ الصدى', current: true),
-                      _StepRow(number: '٣', title: 'شذور الذهب', current: false),
-                      _StepRow(number: '٤', title: 'أوضح المسالك إلى ألفية ابن مالك', current: false),
-                    ],
-                  ),
-                  const AgySectionLabel('ترجمة المؤلف'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                          'جمال الدين أبو محمد عبد الله بن يوسف بن أحمد بن هشام الأنصاري المصري، وُلد بالقاهرة سنة ٧٠٨ هـ (١٣٠٩ م) وتوفي بها سنة ٧٦١ هـ (١٣٦٠ م). من أشهر مؤلفاته: «مغني اللبيب»، و«شذور الذهب»، و«أوضح المسالك».',
-                          style: TextStyle(
-                            fontFamily: AppTypography.uiFont,
-                            fontSize: 14,
-                            color: p.ink,
-                            height: 1.75,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const AgySectionLabel('أبرز الشروح والتحقيقات'),
-                  AgyGroupedCard(
-                    color: p.surface,
-                    children: [
-                      _plainRow(p, '«مجيب الندا» للفاكهي (ت ٩٧٢ هـ)'),
-                      _plainRow(p, '«مغيث الندا» للخطيب الشربيني (ت ٩٧٧ هـ)'),
-                      _plainRow(p, '«حاشية السجاعي» (ت ١١٧٧ هـ)'),
-                      _plainRow(p, '«حاشية الألوسي» وحاشية ابن عاشور'),
-                      _plainRow(p, 'تحقيق محمد محيي الدين عبد الحميد'),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -198,6 +205,7 @@ class _StepRow extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: current ? p.accent : p.inkSubtle,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(width: 12),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/utils/arabic_text_utils.dart';
 import '../../../core/widgets/agy_primitives.dart';
 import '../../../data/models/book_models.dart';
+import '../../../state/providers.dart';
 
 Future<void> showParagraphActionSheet({
   required BuildContext context,
@@ -16,13 +18,15 @@ Future<void> showParagraphActionSheet({
   required void Function(String colorToken, String? note) onSave,
   required VoidCallback? onDelete,
 }) {
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
     backgroundColor: context.palette.surface,
     builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
       child: _ParagraphActionSheet(
         chapter: chapter,
         paragraphIndex: paragraphIndex,
@@ -35,7 +39,7 @@ Future<void> showParagraphActionSheet({
   );
 }
 
-class _ParagraphActionSheet extends StatefulWidget {
+class _ParagraphActionSheet extends ConsumerStatefulWidget {
   final BookChapter chapter;
   final int paragraphIndex;
   final String paragraphText;
@@ -53,10 +57,11 @@ class _ParagraphActionSheet extends StatefulWidget {
   });
 
   @override
-  State<_ParagraphActionSheet> createState() => _ParagraphActionSheetState();
+  ConsumerState<_ParagraphActionSheet> createState() =>
+      _ParagraphActionSheetState();
 }
 
-class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
+class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
   late String _selectedColor;
   late final TextEditingController _noteController;
 
@@ -76,18 +81,20 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final t = ref.watch(appStringsProvider);
     final preview = widget.paragraphText.length > 120
         ? '${widget.paragraphText.substring(0, 120)}…'
         : widget.paragraphText;
 
-    const swatches = [
-      ('amber', 'برتقالي'),
-      ('blue', 'أزرق'),
-      ('green', 'أخضر'),
-    ];
+    const tokens = ['amber', 'blue', 'green'];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        MediaQuery.viewPaddingOf(context).bottom + 20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,13 +114,15 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
             children: [
               AgyCircleButton(
                 icon: Icons.close_rounded,
-                tooltip: 'إغلاق',
+                tooltip: t.close,
                 size: 34,
                 onPressed: () => Navigator.of(context).pop(),
               ),
               Expanded(
                 child: Text(
-                  widget.existing != null ? 'تعديل الملاحظة' : 'تظليل وحاشية',
+                  widget.existing != null
+                      ? t.editNoteTitle
+                      : t.addHighlightTitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
@@ -125,7 +134,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
               ),
               AgyCircleButton(
                 icon: Icons.copy_rounded,
-                tooltip: 'نسخ مع الإحالة',
+                tooltip: t.copyWithCitation,
                 size: 34,
                 onPressed: () {
                   final citation = ArabicTextUtils.formatCitation(
@@ -135,7 +144,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
                   Clipboard.setData(ClipboardData(text: citation));
                   Navigator.of(context).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم نسخ النص مع الإحالة')),
+                    SnackBar(content: Text(t.copiedWithCitation)),
                   );
                 },
               ),
@@ -153,6 +162,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
               preview,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
               style: TextStyle(
                 fontFamily: AppTypography.classicReadingFont,
                 fontSize: 15.5,
@@ -163,42 +173,41 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
           ),
           const SizedBox(height: 14),
           Row(
-            children: swatches.map((entry) {
-              final token = entry.$1;
-              final label = entry.$2;
+            children: tokens.map((token) {
               final selected = _selectedColor == token;
               final swatch = p.highlightSwatchFor(token);
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: () => setState(() => _selectedColor = token),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(
-                        color: selected ? p.surfacePressed : p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: selected ? swatch : p.border,
-                          width: selected ? 1.4 : 1,
-                        ),
+                  child: Material(
+                    color: selected ? p.surfacePressed : p.surfaceElevated,
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                        color: selected ? swatch : p.border,
+                        width: selected ? 1.4 : 1,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AgyStatusDot(color: swatch, size: 8),
-                          const SizedBox(width: 7),
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontFamily: AppTypography.uiFont,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: p.ink,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedColor = token),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AgyStatusDot(color: swatch, size: 8),
+                            const SizedBox(width: 7),
+                            Text(
+                              t.colorLabel(token),
+                              style: TextStyle(
+                                fontFamily: AppTypography.uiFont,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: p.ink,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -217,7 +226,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
               color: p.ink,
             ),
             decoration: InputDecoration(
-              hintText: 'أضف ملاحظة أو إعراباً (اختياري)...',
+              hintText: t.noteHint,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(color: p.border),
@@ -241,7 +250,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
                     widget.onDelete!.call();
                     Navigator.of(context).pop();
                   },
-                  child: const Text('حذف'),
+                  child: Text(t.delete),
                 ),
                 const SizedBox(width: 10),
               ],
@@ -251,7 +260,7 @@ class _ParagraphActionSheetState extends State<_ParagraphActionSheet> {
                     widget.onSave(_selectedColor, _noteController.text);
                     Navigator.of(context).pop();
                   },
-                  child: Text(widget.existing != null ? 'حفظ' : 'إضافة'),
+                  child: Text(widget.existing != null ? t.save : t.add),
                 ),
               ),
             ],

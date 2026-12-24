@@ -155,10 +155,72 @@ void main() {
     await tester.tap(find.byTooltip('رجوع'));
     await tester.pumpAndSettle();
 
-    // Open Chapter 3 Reader
+    // Open Chapter 3 Reader in Arabic
     await tester.tap(find.text('علامات الاسم').first);
     await tester.pumpAndSettle();
     expect(find.text('المتن'), findsOneWidget);
     expect(find.text('الشرح'), findsOneWidget);
+
+    // Bookmark chapter 3 and navigate back
+    await tester.tap(find.byTooltip('خيارات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ علامة مرجعية'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('رجوع'));
+    await tester.pumpAndSettle();
+
+    // Verify bookmark badge & Library Progress tab shows Recently read
+    await tester.tap(find.byTooltip('المكتبة والعلامات'));
+    await tester.pumpAndSettle();
+    expect(find.text('العلامات'), findsOneWidget);
+    await tester.tap(find.text('التقدّم'));
+    await tester.pumpAndSettle();
+    expect(find.text('سجل القراءة'), findsOneWidget);
+    await tester.tap(find.byTooltip('رجوع'));
+    await tester.pumpAndSettle();
+
+    // Switch app language live to English (LTR)
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    // Verify English Home chrome (LTR) with authentic Arabic titles preserved
+    expect(find.text('All Parts'), findsOneWidget);
+    expect(find.text('Search Matn or Sharh...'), findsOneWidget);
+    expect(find.text('Continue reading'), findsOneWidget);
+    expect(find.text('علامات الاسم'), findsWidgets);
+
+    // Verify English Switcher sheet
+    await tester.tap(find.text('All Parts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parts & Library'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    // Verify English Reader chrome while Matn stays RTL
+    await tester.tap(find.text('علامات الاسم').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Matn'), findsOneWidget);
+    expect(find.text('Sharh'), findsOneWidget);
+  });
+
+  test('HighlightEntry.copyWith clears notes explicitly when requested', () {
+    final entry = HighlightEntry(
+      id: 'h1',
+      chapterIndex: 2,
+      paragraphIndex: 0,
+      text: 'فأما الاسم',
+      colorToken: 'amber',
+      note: 'ملاحظة قديمة',
+      createdAt: DateTime(2026, 1, 1),
+    );
+    final updated = entry.copyWith(colorToken: 'blue', clearNote: true);
+    expect(updated.colorToken, equals('blue'));
+    expect(updated.note, isNull);
   });
 }

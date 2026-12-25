@@ -15,14 +15,14 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
     primary: p.accent,
     onPrimary: p.onAccent,
     primaryContainer: p.accentSoft,
-    onPrimaryContainer: p.accent,
+    onPrimaryContainer: p.ink,
     secondary: p.inkMuted,
     onSecondary: p.canvas,
     secondaryContainer: p.surfaceElevated,
     onSecondaryContainer: p.ink,
     tertiary: p.dotOrange,
     onTertiary: Colors.white,
-    error: p.isDark ? const Color(0xFFEF4444) : const Color(0xFFDC2626),
+    error: p.dotRed,
     onError: Colors.white,
     surface: p.canvas,
     onSurface: p.ink,
@@ -34,11 +34,11 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
     surfaceContainerHighest: p.surfacePressed,
     outline: p.border,
     outlineVariant: p.divider,
-    shadow: Colors.black.withValues(alpha: p.isDark ? 0.5 : 0.08),
+    shadow: Colors.black.withValues(alpha: p.isDark ? 0.42 : 0.06),
     scrim: Colors.black.withValues(alpha: 0.6),
     inverseSurface: p.ink,
     onInverseSurface: p.canvas,
-    inversePrimary: p.accent,
+    inversePrimary: p.onAccent,
   );
 
   final textTheme = TextTheme(
@@ -177,7 +177,7 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: p.accent,
+        foregroundColor: p.ink,
         textStyle: const TextStyle(
           fontFamily: AppTypography.uiFont,
           fontSize: 13.5,
@@ -204,7 +204,7 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-        borderSide: BorderSide(color: p.accent, width: 1.2),
+        borderSide: BorderSide(color: p.inkMuted, width: 1.1),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -219,15 +219,17 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
       activeTrackColor: p.accent,
       inactiveTrackColor: p.border,
       thumbColor: p.ink,
-      overlayColor: p.accent.withValues(alpha: 0.14),
-      trackHeight: 3,
+      overlayColor: p.accent.withValues(alpha: 0.12),
+      trackHeight: 2.5,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.selected) ? Colors.white : p.inkMuted;
+        return states.contains(WidgetState.selected) ? p.onAccent : p.inkMuted;
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.selected) ? p.accent : p.surfacePressed;
+        return states.contains(WidgetState.selected)
+            ? p.accent
+            : p.surfacePressed;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith((states) {
         return states.contains(WidgetState.selected) ? p.accent : p.border;
@@ -243,11 +245,11 @@ ThemeData buildQatrTheme(ReadingThemeMode mode) {
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: p.surfaceElevated,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: p.isDark ? 0.55 : 0.12),
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: p.isDark ? 0.38 : 0.08),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: p.border),
+        side: BorderSide(color: p.border, width: 0.8),
       ),
       textStyle: TextStyle(
         fontFamily: AppTypography.uiFont,

@@ -617,5 +617,36 @@ void main() {
       expect(formatWordGloss('and-al-ʿUqaylī'), equals('and al-ʿUqaylī'));
       expect(formatWordGloss('[Matn]'), equals('Matn'));
     });
+
+    test(
+        'DESIGN.md palettes keep high monochrome contrast across all four themes',
+        () {
+      double contrastRatio(Color a, Color b) {
+        final l1 = a.computeLuminance();
+        final l2 = b.computeLuminance();
+        final hi = l1 > l2 ? l1 : l2;
+        final lo = l1 > l2 ? l2 : l1;
+        return (hi + 0.05) / (lo + 0.05);
+      }
+
+      for (final mode in ReadingThemeMode.values) {
+        final p = AgyPalette.forMode(mode);
+        expect(
+          contrastRatio(p.accent, p.onAccent),
+          greaterThanOrEqualTo(10.0),
+          reason: 'accent/onAccent contrast failed for $mode',
+        );
+        expect(
+          contrastRatio(p.readingInk, p.canvas),
+          greaterThanOrEqualTo(10.0),
+          reason: 'readingInk/canvas contrast failed for $mode',
+        );
+        expect(
+          contrastRatio(p.inkMuted, p.canvas),
+          greaterThanOrEqualTo(4.5),
+          reason: 'inkMuted/canvas AA contrast failed for $mode',
+        );
+      }
+    });
   });
 }

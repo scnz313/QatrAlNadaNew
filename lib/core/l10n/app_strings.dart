@@ -533,15 +533,13 @@ class AppStrings {
   String themeSubtitle(ReadingThemeMode mode) {
     switch (mode) {
       case ReadingThemeMode.dark:
-        return isEn
-            ? 'Default Antigravity obsidian'
-            : 'مظهر Antigravity الافتراضي';
+        return isEn ? 'Warm dark reading room' : 'غرفة قراءة داكنة دافئة';
       case ReadingThemeMode.light:
-        return isEn ? 'Crisp white with calm borders' : 'أبيض نقي بحدود هادئة';
+        return isEn ? 'Crisp monochrome light' : 'أبيض نقي أحادي اللون';
       case ReadingThemeMode.paper:
         return isEn
-            ? 'Warm paper for long sessions'
-            : 'خلفية دافئة للقراءة الطويلة';
+            ? 'Warm ivory paper for long sessions'
+            : 'ورق عاجي دافئ للقراءة الطويلة';
       case ReadingThemeMode.oled:
         return isEn ? 'Pure black for OLED displays' : 'أسود كامل لشاشات OLED';
     }

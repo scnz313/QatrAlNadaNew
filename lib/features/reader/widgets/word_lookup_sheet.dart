@@ -129,7 +129,7 @@ class _WordLookupSheet extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: p.surfaceElevated,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: p.accent.withValues(alpha: 0.35)),
+                border: Border.all(color: p.border, width: 0.9),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,7 +151,7 @@ class _WordLookupSheet extends ConsumerWidget {
                             fontFamily: AppTypography.uiFont,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color: p.accent,
+                            color: p.ink,
                           ),
                         ),
                       ),
@@ -194,7 +194,7 @@ class _WordLookupSheet extends ConsumerWidget {
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(
-                      term.definition,
+                      _isolateArabicRuns(term.definition),
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
                         fontSize: 13,
@@ -340,4 +340,21 @@ class _WordLookupSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Wraps contiguous Arabic runs (including internal spaces) in Unicode RLI/PDI
+/// isolates so parenthetical Arabic inside LTR glossary definitions never
+/// scrambles across line breaks.
+String _isolateArabicRuns(String text) {
+  final arRun = RegExp(
+    r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+'
+    r'(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*',
+  );
+  return text.replaceAllMapped(arRun, (m) {
+    final phrase = m.group(0)!;
+    final safe = phrase.split(RegExp(r'\s+')).length <= 3
+        ? phrase.replaceAll(RegExp(r'\s+'), '\u00A0')
+        : phrase;
+    return '\u2067$safe\u2069';
+  });
 }

@@ -11,17 +11,21 @@ import '../../core/design/app_typography.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/utils/book_content_parser.dart';
+import '../../core/utils/highlight_span_builder.dart';
 import '../../core/utils/screen_awake_service.dart';
 import '../../core/widgets/agy_primitives.dart';
 import '../../data/book_catalog.dart';
 import '../../data/models/book_models.dart';
+import '../../data/study_resources_repository.dart';
 import '../../state/providers.dart';
 import 'widgets/editorial_info_sheet.dart';
+import 'widgets/english_study_widgets.dart';
 import 'widgets/highlight_note_dialog.dart';
 import 'widgets/in_chapter_find_bar.dart';
 import 'widgets/matn_card.dart';
 import 'widgets/reader_settings_sheet.dart';
 import 'widgets/related_sections_card.dart';
+import 'widgets/word_lookup_sheet.dart';
 
 /// World-class, distraction-free Reader built with Google Antigravity Mobile aesthetics.
 /// Features:
@@ -35,6 +39,8 @@ import 'widgets/related_sections_card.dart';
 class ReaderScreen extends ConsumerStatefulWidget {
   final int initialChapterIndex;
   final String? highlightQuery;
+  final String? targetHighlightId;
+  final int? targetParagraphIndex;
   final bool openInMatnOnlyMode;
   final int requestToken;
   final bool embedded;
@@ -44,6 +50,8 @@ class ReaderScreen extends ConsumerStatefulWidget {
     super.key,
     required this.initialChapterIndex,
     this.highlightQuery,
+    this.targetHighlightId,
+    this.targetParagraphIndex,
     this.openInMatnOnlyMode = false,
     this.requestToken = 0,
     this.embedded = false,
@@ -65,6 +73,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   bool _findOpen = false;
   double _chapterFraction = 0.0;
   String? _activeHighlightQuery;
+  String? _pendingTargetHighlightId;
+  int? _pendingTargetParagraphIndex;
+  int _highlightJumpToken = 0;
   int _activeMatchIndex = 0;
   int _totalMatchCount = 0;
   int _matchJumpToken = 0;
@@ -75,8 +86,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.initState();
     _currentIndex = widget.initialChapterIndex;
     _activeHighlightQuery = widget.highlightQuery;
+    _pendingTargetHighlightId = widget.targetHighlightId;
+    _pendingTargetParagraphIndex = widget.targetParagraphIndex;
     if (widget.highlightQuery != null && widget.highlightQuery!.isNotEmpty) {
       _findController.text = widget.highlightQuery!;
+    }
+    if (widget.targetHighlightId != null) {
+      _highlightJumpToken = 1;
     }
     _pageController = PageController(initialPage: widget.initialChapterIndex);
 
@@ -214,6 +230,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _currentIndex = index;
       _chapterFraction = preservedFraction;
       _activeHighlightQuery = null;
+      _pendingTargetHighlightId = null;
+      _pendingTargetParagraphIndex = null;
       _activeMatchIndex = 0;
       _totalMatchCount = 0;
       _findOpen = false;
@@ -340,6 +358,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           bottomChromePadding: _zenMode ? 40 : 96,
                           highlightQuery:
                               idx == safeIdx ? _activeHighlightQuery : null,
+                          targetHighlightId:
+                              idx == safeIdx ? _pendingTargetHighlightId : null,
+                          targetParagraphIndex: idx == safeIdx
+                              ? _pendingTargetParagraphIndex
+                              : null,
+                          highlightJumpToken:
+                              idx == safeIdx ? _highlightJumpToken : 0,
                           activeMatchIndex:
                               idx == safeIdx ? _activeMatchIndex : 0,
                           matchJumpToken: idx == safeIdx ? _matchJumpToken : 0,
@@ -662,6 +687,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                   PopupMenuItem(
+                    value: 'add_note',
+                    child: _menuRow(
+                      p,
+                      Icons.note_add_outlined,
+                      t.addChapterNoteTitle,
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: 'bookmark',
                     child: _menuRow(
                       p,
@@ -898,6 +931,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       case 'zen':
         _setZenMode(true);
         break;
+      case 'add_note':
+        showAnnotationSheet(
+          context: context,
+          chapter: chapter,
+          isStandalone: true,
+          onSave: ({
+            required String colorToken,
+            String? title,
+            String? note,
+            required List<String> tags,
+          }) {
+            ref.read(highlightsProvider.notifier).saveHighlight(
+                  chapterIndex: chapter.index,
+                  paragraphIndex: -1,
+                  text: '',
+                  colorToken: colorToken,
+                  title: title,
+                  note: note,
+                  tags: tags,
+                  isStandalone: true,
+                );
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t.noteSaved)),
+            );
+          },
+        );
+        break;
       case 'bookmark':
         final snippet = chapter.paragraphs.isNotEmpty
             ? chapter.paragraphs.first.split(' ').take(18).join(' ')
@@ -955,6 +1015,9 @@ class _ChapterPage extends ConsumerStatefulWidget {
   final double topChromePadding;
   final double bottomChromePadding;
   final String? highlightQuery;
+  final String? targetHighlightId;
+  final int? targetParagraphIndex;
+  final int highlightJumpToken;
   final int activeMatchIndex;
   final int matchJumpToken;
   final ValueChanged<int> onMatchesUpdated;
@@ -972,6 +1035,9 @@ class _ChapterPage extends ConsumerStatefulWidget {
     required this.topChromePadding,
     required this.bottomChromePadding,
     this.highlightQuery,
+    this.targetHighlightId,
+    this.targetParagraphIndex,
+    this.highlightJumpToken = 0,
     required this.activeMatchIndex,
     required this.matchJumpToken,
     required this.onMatchesUpdated,
@@ -989,18 +1055,34 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _segmentKeys = {};
   final List<String> _matchKeysOrdered = [];
+  final Map<int, String> _paragraphKeyHint = {};
+  final Map<String, ({int paragraphIndex, int startInRaw, int endInRaw})>
+      _segmentMeta = {};
 
+  List<GestureRecognizer> _activeRecognizers = [];
   Timer? _persistDebounce;
+  Timer? _flashTimer;
   bool _restored = false;
   String? _focusedBlockKey;
+  String? _flashingHighlightId;
   int _lastJumpToken = -1;
+  int _lastHighlightJumpToken = -1;
+
+  String _selectedText = '';
+  int? _lastPointerParagraphIndex;
+  int _lastPointerSegStart = 0;
+  String _lastHighlightColor = 'amber';
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.highlightQuery != null &&
+      if (!mounted) return;
+      if (widget.targetHighlightId != null &&
+          widget.targetHighlightId!.isNotEmpty) {
+        _scrollToTargetHighlight();
+      } else if (widget.highlightQuery != null &&
           widget.highlightQuery!.trim().isNotEmpty) {
         _scrollToActiveMatch();
       } else {
@@ -1020,7 +1102,9 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         oldWidget.settings.horizontalMargin !=
             widget.settings.horizontalMargin ||
         oldWidget.settings.smartParagraphs != widget.settings.smartParagraphs ||
-        oldWidget.settings.matnOnlyMode != widget.settings.matnOnlyMode;
+        oldWidget.settings.matnOnlyMode != widget.settings.matnOnlyMode ||
+        oldWidget.settings.englishReadingMode !=
+            widget.settings.englishReadingMode;
 
     if (layoutChanged && _scrollController.hasClients) {
       final oldMax = _scrollController.position.maxScrollExtent;
@@ -1036,7 +1120,13 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       });
     }
 
-    if (oldWidget.matchJumpToken != widget.matchJumpToken ||
+    if (oldWidget.highlightJumpToken != widget.highlightJumpToken &&
+        widget.targetHighlightId != null &&
+        widget.targetHighlightId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToTargetHighlight();
+      });
+    } else if (oldWidget.matchJumpToken != widget.matchJumpToken ||
         (oldWidget.highlightQuery != widget.highlightQuery &&
             widget.highlightQuery != null &&
             widget.highlightQuery!.trim().isNotEmpty)) {
@@ -1044,6 +1134,66 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         if (mounted) _scrollToActiveMatch();
       });
     }
+  }
+
+  void _scrollToTargetHighlight() {
+    final targetId = widget.targetHighlightId;
+    if (!mounted || targetId == null || targetId.isEmpty) return;
+    if (_lastHighlightJumpToken == widget.highlightJumpToken &&
+        widget.highlightJumpToken != 0) {
+      return;
+    }
+    _lastHighlightJumpToken = widget.highlightJumpToken;
+    _restored = true;
+
+    final entry = ref.read(highlightsProvider.notifier).findById(targetId);
+    if (entry != null && entry.isStandalone) {
+      final key = _segmentKeys['standalone_notes'];
+      final ctx = key?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.15,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
+
+    String? targetKeyId;
+    final pIdx = entry?.paragraphIndex ?? widget.targetParagraphIndex;
+    if (entry != null && entry.hasSpan && pIdx != null) {
+      for (final item in _segmentMeta.entries) {
+        final m = item.value;
+        if (m.paragraphIndex == pIdx &&
+            entry.endOffset! > m.startInRaw &&
+            entry.startOffset! < m.endInRaw) {
+          targetKeyId = item.key;
+          break;
+        }
+      }
+    }
+    targetKeyId ??= pIdx != null ? _paragraphKeyHint[pIdx] : null;
+    if (targetKeyId == null) return;
+
+    final targetContext = _segmentKeys[targetKeyId]?.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        alignment: 0.25,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+
+    _flashTimer?.cancel();
+    setState(() => _flashingHighlightId = targetId);
+    _flashTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted && _flashingHighlightId == targetId) {
+        setState(() => _flashingHighlightId = null);
+      }
+    });
   }
 
   void _scrollToActiveMatch() {
@@ -1054,8 +1204,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     _lastJumpToken = widget.matchJumpToken;
     final idx = widget.activeMatchIndex.clamp(0, _matchKeysOrdered.length - 1);
     final keyId = _matchKeysOrdered[idx];
-    final key = _segmentKeys[keyId];
-    final targetContext = key?.currentContext;
+    final targetContext = _segmentKeys[keyId]?.currentContext;
     if (targetContext != null) {
       Scrollable.ensureVisible(
         targetContext,
@@ -1106,9 +1255,23 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     });
   }
 
+  void _scheduleDisposeRecognizers(List<GestureRecognizer> old) {
+    if (old.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final r in old) {
+        r.dispose();
+      }
+    });
+  }
+
   @override
   void dispose() {
     _persistDebounce?.cancel();
+    _flashTimer?.cancel();
+    for (final r in _activeRecognizers) {
+      r.dispose();
+    }
+    _activeRecognizers.clear();
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
     super.dispose();
@@ -1122,6 +1285,230 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
 
   GlobalKey _keyFor(String id) => _segmentKeys.putIfAbsent(id, GlobalKey.new);
 
+  ({int paragraphIndex, int start, int end, String rawQuote})?
+      _locateSelectedPhrase(String selected) {
+    final cleaned = selected.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleaned.isEmpty) return null;
+    final paras = widget.chapter.paragraphs;
+
+    // 1. Try the paragraph where the user started pressing first (handles repeated words!).
+    if (_lastPointerParagraphIndex != null &&
+        _lastPointerParagraphIndex! >= 0 &&
+        _lastPointerParagraphIndex! < paras.length) {
+      final pIdx = _lastPointerParagraphIndex!;
+      final raw = paras[pIdx];
+      final span = ArabicTextUtils.findPhraseOffsets(
+        raw,
+        cleaned,
+        hintStart: _lastPointerSegStart,
+      );
+      if (span != null) {
+        return (
+          paragraphIndex: pIdx,
+          start: span.$1,
+          end: span.$2,
+          rawQuote: raw.substring(span.$1, span.$2),
+        );
+      }
+    }
+
+    // 2. Fallback scan across all paragraphs in this chapter.
+    for (int i = 0; i < paras.length; i++) {
+      if (i == _lastPointerParagraphIndex) continue;
+      final raw = paras[i];
+      final span = ArabicTextUtils.findPhraseOffsets(raw, cleaned);
+      if (span != null) {
+        return (
+          paragraphIndex: i,
+          start: span.$1,
+          end: span.$2,
+          rawQuote: raw.substring(span.$1, span.$2),
+        );
+      }
+    }
+    return null;
+  }
+
+  void _handleSelectionHighlight(
+    SelectableRegionState selectableState,
+    AppStrings strings, {
+    required bool openSheet,
+  }) {
+    final rawSelected = _selectedText.trim();
+    selectableState.hideToolbar();
+    if (rawSelected.isEmpty) return;
+    final loc = _locateSelectedPhrase(rawSelected);
+    selectableState.clearSelection();
+
+    final pIdx = loc?.paragraphIndex ?? _lastPointerParagraphIndex ?? 0;
+    final quote = loc?.rawQuote ?? rawSelected;
+    final startOff = loc?.start;
+    final endOff = loc?.end;
+
+    if (!openSheet) {
+      final saved = ref.read(highlightsProvider.notifier).saveHighlight(
+            chapterIndex: widget.chapter.index,
+            paragraphIndex: pIdx,
+            startOffset: startOff,
+            endOffset: endOff,
+            text: quote,
+            colorToken: _lastHighlightColor,
+          );
+      HapticFeedback.selectionClick();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.highlightSaved),
+          action: SnackBarAction(
+            label: strings.editLabel,
+            onPressed: () {
+              if (mounted) _openEditSheet(saved, strings);
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    _openNewSpanSheet(
+      paragraphIndex: pIdx,
+      startOffset: startOff,
+      endOffset: endOff,
+      quote: quote,
+      strings: strings,
+    );
+  }
+
+  void _openNewSpanSheet({
+    required int paragraphIndex,
+    int? startOffset,
+    int? endOffset,
+    required String quote,
+    required AppStrings strings,
+  }) {
+    HapticFeedback.selectionClick();
+    showAnnotationSheet(
+      context: context,
+      chapter: widget.chapter,
+      isStandalone: false,
+      quoteText: quote,
+      onSave: ({
+        required String colorToken,
+        String? title,
+        String? note,
+        required List<String> tags,
+      }) {
+        _lastHighlightColor = colorToken;
+        ref.read(highlightsProvider.notifier).saveHighlight(
+              chapterIndex: widget.chapter.index,
+              paragraphIndex: paragraphIndex,
+              startOffset: startOffset,
+              endOffset: endOffset,
+              text: quote,
+              colorToken: colorToken,
+              note: note,
+              tags: tags,
+            );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.highlightSaved)),
+        );
+      },
+    );
+  }
+
+  void _openEditSheet(HighlightEntry existing, AppStrings strings) {
+    HapticFeedback.selectionClick();
+    showAnnotationSheet(
+      context: context,
+      chapter: widget.chapter,
+      isStandalone: existing.isStandalone,
+      quoteText: existing.text,
+      existing: existing,
+      onSave: ({
+        required String colorToken,
+        String? title,
+        String? note,
+        required List<String> tags,
+      }) {
+        _lastHighlightColor = colorToken;
+        ref.read(highlightsProvider.notifier).saveHighlight(
+              id: existing.id,
+              chapterIndex: existing.chapterIndex,
+              paragraphIndex: existing.paragraphIndex,
+              startOffset: existing.startOffset,
+              endOffset: existing.endOffset,
+              text: existing.text,
+              colorToken: colorToken,
+              title: title,
+              note: note,
+              tags: tags,
+              isStandalone: existing.isStandalone,
+            );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.noteSaved)),
+        );
+      },
+      onDelete: () {
+        final list = ref.read(highlightsProvider);
+        final idx = list.indexWhere((e) => e.id == existing.id);
+        ref.read(highlightsProvider.notifier).deleteById(existing.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.highlightRemoved),
+            action: SnackBarAction(
+              label: strings.undo,
+              onPressed: () => ref
+                  .read(highlightsProvider.notifier)
+                  .restoreEntry(existing, atIndex: idx < 0 ? 0 : idx),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openWordLookup({
+    required String word,
+    required StudyResources resources,
+    required int paragraphIndex,
+    required int segStartInRaw,
+    required String rawParagraph,
+    required String blockKeyId,
+    required AppStrings strings,
+  }) {
+    if (widget.settings.focusRulerMode) {
+      setState(() => _focusedBlockKey = blockKeyId);
+    }
+    final cleaned = ArabicTextUtils.cleanWordForLookup(word);
+    if (cleaned.isEmpty) return;
+    final result = resources.lookupWord(cleaned);
+    showWordLookupSheet(
+      context: context,
+      result: result,
+      chapter: widget.chapter,
+      onHighlightWord: () {
+        final span = ArabicTextUtils.findPhraseOffsets(
+          rawParagraph,
+          cleaned,
+          hintStart: segStartInRaw,
+        );
+        _openNewSpanSheet(
+          paragraphIndex: paragraphIndex,
+          startOffset: span?.$1,
+          endOffset: span?.$2,
+          quote:
+              span != null ? rawParagraph.substring(span.$1, span.$2) : cleaned,
+          strings: strings,
+        );
+      },
+      onOpenChapterById: (chapterId) {
+        final targetIdx = chapterId - 1;
+        if (targetIdx >= 0 && targetIdx < widget.allChapters.length) {
+          widget.onNavigateChapter(targetIdx);
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -1130,9 +1517,23 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     final ch = widget.chapter;
     final part = BookCatalog.partForChapterId(ch.id);
     final highlights = ref.watch(highlightsProvider);
+    final studyResources =
+        ref.watch(studyResourcesProvider).valueOrNull ?? const StudyResources();
     final isCompleted =
         ref.watch(readingProgressProvider).completedChapters.contains(ch.index);
     final useAr = s.useArabicNumerals;
+
+    // Safely swap gesture recognizers so old ones dispose after this frame commits.
+    final prevRecognizers = _activeRecognizers;
+    _activeRecognizers = <GestureRecognizer>[];
+    _scheduleDisposeRecognizers(prevRecognizers);
+
+    final chapterHighlights = highlights
+        .where((h) => !h.isStandalone && h.chapterIndex == ch.index)
+        .toList(growable: false);
+    final standaloneNotes = highlights
+        .where((h) => h.isStandalone && h.chapterIndex == ch.index)
+        .toList(growable: false);
 
     final matnParas = ch.matnParagraphs;
     final sharhParas = ch.sharhParagraphs;
@@ -1142,8 +1543,9 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         ? ''
         : ArabicTextUtils.normalizeForSearch(widget.highlightQuery!).trim();
     _matchKeysOrdered.clear();
+    _paragraphKeyHint.clear();
+    _segmentMeta.clear();
 
-    // Pre-scan matn & sharh display segments to track ordered matches accurately.
     final renderedMatn = <({
       int paragraphIndex,
       String rawText,
@@ -1156,6 +1558,12 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       final matches = normQuery.isNotEmpty &&
           ArabicTextUtils.normalizeForSearch(raw).contains(normQuery);
       if (matches) _matchKeysOrdered.add(keyId);
+      _paragraphKeyHint[i] = keyId;
+      _segmentMeta[keyId] = (
+        paragraphIndex: i,
+        startInRaw: 0,
+        endInRaw: raw.length,
+      );
       renderedMatn.add((
         paragraphIndex: i,
         rawText: raw,
@@ -1175,9 +1583,22 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         final raw = sharhParas[j];
         final segs = s.smartParagraphs
             ? BookContentParser.segmentSharhParagraph(raw)
-            : [TextSegment(kind: TextSegmentKind.prose, text: raw)];
+            : [
+                TextSegment(
+                  kind: TextSegmentKind.prose,
+                  text: raw,
+                  startInRaw: 0,
+                  endInRaw: raw.length,
+                ),
+              ];
         for (int k = 0; k < segs.length; k++) {
           final keyId = 's_${pIdx}_$k';
+          if (k == 0) _paragraphKeyHint[pIdx] = keyId;
+          _segmentMeta[keyId] = (
+            paragraphIndex: pIdx,
+            startInRaw: segs[k].startInRaw,
+            endInRaw: segs[k].endInRaw,
+          );
           if (normQuery.isNotEmpty &&
               ArabicTextUtils.normalizeForSearch(segs[k].text)
                   .contains(normQuery)) {
@@ -1199,7 +1620,94 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
             widget.activeMatchIndex.clamp(0, _matchKeysOrdered.length - 1)]
         : null;
 
+    final showEnglish = s.englishReadingMode != EnglishReadingMode.arabicOnly;
+    final chapterHasPilotTranslation = showEnglish &&
+        List.generate(
+          ch.paragraphs.length,
+          (i) => studyResources.translationFor(ch.index, i) != null,
+        ).any((e) => e);
+
     return SelectionArea(
+      onSelectionChanged: (content) {
+        _selectedText = content?.plainText ?? '';
+      },
+      contextMenuBuilder: (ctx, selectableState) {
+        final items = List<ContextMenuButtonItem>.from(
+          selectableState.contextMenuButtonItems,
+        );
+        final trimmed = _selectedText.trim();
+        if (trimmed.isNotEmpty) {
+          final wordCount = trimmed.split(RegExp(r'\s+')).length;
+          items.insert(
+            0,
+            ContextMenuButtonItem(
+              label: t.highlightAction,
+              onPressed: () => _handleSelectionHighlight(
+                selectableState,
+                t,
+                openSheet: false,
+              ),
+            ),
+          );
+          items.insert(
+            1,
+            ContextMenuButtonItem(
+              label: t.addNoteAction,
+              onPressed: () => _handleSelectionHighlight(
+                selectableState,
+                t,
+                openSheet: true,
+              ),
+            ),
+          );
+          if (wordCount <= 3) {
+            items.insert(
+              2,
+              ContextMenuButtonItem(
+                label: t.lookupAction,
+                onPressed: () {
+                  final word = trimmed;
+                  selectableState.hideToolbar();
+                  selectableState.clearSelection();
+                  final pIdx = _lastPointerParagraphIndex ?? 0;
+                  final rawP =
+                      pIdx < ch.paragraphs.length ? ch.paragraphs[pIdx] : '';
+                  _openWordLookup(
+                    word: word,
+                    resources: studyResources,
+                    paragraphIndex: pIdx,
+                    segStartInRaw: _lastPointerSegStart,
+                    rawParagraph: rawP,
+                    blockKeyId: _paragraphKeyHint[pIdx] ?? 'm_0',
+                    strings: t,
+                  );
+                },
+              ),
+            );
+          }
+          items.add(
+            ContextMenuButtonItem(
+              label: t.copyWithCitation,
+              onPressed: () {
+                final citation = ArabicTextUtils.formatCitation(
+                  quote: trimmed,
+                  chapterTitle: ch.title,
+                );
+                Clipboard.setData(ClipboardData(text: citation));
+                selectableState.hideToolbar();
+                selectableState.clearSelection();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(t.copiedWithCitation)),
+                );
+              },
+            ),
+          );
+        }
+        return AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: selectableState.contextMenuAnchors,
+          buttonItems: items,
+        );
+      },
       child: Listener(
         onPointerSignal: (event) {
           if (event is PointerScrollEvent && _scrollController.hasClients) {
@@ -1263,8 +1771,22 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                       ),
                       const SizedBox(height: 18),
                       Divider(color: p.divider, height: 1),
-                      const SizedBox(height: 22),
-
+                      const SizedBox(height: 18),
+                      if (showEnglish)
+                        SelectionContainer.disabled(
+                          child: chapterHasPilotTranslation
+                              ? EnglishDraftBanner(strings: t)
+                              : PilotCoverageNotice(strings: t),
+                        ),
+                      if (standaloneNotes.isNotEmpty)
+                        SelectionContainer.disabled(
+                          child: _buildStandaloneNotesCard(
+                            key: _keyFor('standalone_notes'),
+                            p: p,
+                            t: t,
+                            notes: standaloneNotes,
+                          ),
+                        ),
                       if (widget.highlightQuery != null &&
                           widget.highlightQuery!.isNotEmpty)
                         SelectionContainer.disabled(
@@ -1318,7 +1840,6 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                             ),
                           ),
                         ),
-
                       if (renderedMatn.isNotEmpty)
                         MatnCard(
                           highlighted: s.highlightMatn,
@@ -1329,21 +1850,19 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                                 keyId: item.keyId,
                                 paragraphIndex: item.paragraphIndex,
                                 rawParagraph: item.rawText,
+                                segStartInRaw: 0,
+                                segEndInRaw: item.rawText.length,
                                 displaySource: item.rawText,
                                 kind: TextSegmentKind.prose,
                                 isMatn: true,
+                                isLastSegmentOfParagraph: true,
                                 isActiveMatch: item.keyId == activeKeyId,
                                 strings: t,
-                                showAnnotationBelow: true,
-                                highlightEntry: _findHighlight(
-                                  highlights,
-                                  ch.index,
-                                  item.paragraphIndex,
-                                ),
+                                chapterHighlights: chapterHighlights,
+                                studyResources: studyResources,
                               ),
                           ],
                         ),
-
                       if (s.matnOnlyMode && matnParas.isEmpty)
                         SelectionContainer.disabled(
                           child: Directionality(
@@ -1379,7 +1898,6 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                             ),
                           ),
                         ),
-
                       if (renderedSharh.isNotEmpty) ...[
                         if (matnParas.isNotEmpty && s.highlightMatn)
                           Padding(
@@ -1403,23 +1921,20 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                               keyId: 's_${para.paragraphIndex}_$k',
                               paragraphIndex: para.paragraphIndex,
                               rawParagraph: para.rawParagraph,
+                              segStartInRaw: para.segments[k].startInRaw,
+                              segEndInRaw: para.segments[k].endInRaw,
                               displaySource: para.segments[k].text,
                               kind: para.segments[k].kind,
                               isMatn: false,
+                              isLastSegmentOfParagraph:
+                                  k == para.segments.length - 1,
                               isActiveMatch:
                                   's_${para.paragraphIndex}_$k' == activeKeyId,
                               strings: t,
-                              showAnnotationBelow:
-                                  k == para.segments.length - 1,
-                              highlightEntry: _findHighlight(
-                                highlights,
-                                ch.index,
-                                para.paragraphIndex,
-                              ),
+                              chapterHighlights: chapterHighlights,
+                              studyResources: studyResources,
                             ),
                       ],
-
-                      // Quiet end-of-chapter ornament-free rule
                       Padding(
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Center(
@@ -1436,7 +1951,6 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                           ),
                         ),
                       ),
-
                       SelectionContainer.disabled(
                         child: Directionality(
                           textDirection: t.lang.textDirection,
@@ -1463,35 +1977,168 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     );
   }
 
-  HighlightEntry? _findHighlight(
-    List<HighlightEntry> highlights,
-    int chapterIndex,
-    int paragraphIndex,
-  ) {
-    for (final h in highlights) {
-      if (h.chapterIndex == chapterIndex &&
-          h.paragraphIndex == paragraphIndex) {
-        return h;
-      }
-    }
-    return null;
+  Widget _buildStandaloneNotesCard({
+    required Key key,
+    required AgyPalette p,
+    required AppStrings t,
+    required List<HighlightEntry> notes,
+  }) {
+    return Container(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.border, width: 0.8),
+      ),
+      child: Directionality(
+        textDirection: t.lang.textDirection,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.sticky_note_2_outlined, size: 14, color: p.inkMuted),
+                const SizedBox(width: 6),
+                Text(
+                  t.chapterNotesSection,
+                  style: TextStyle(
+                    fontFamily: AppTypography.uiFont,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final n in notes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: p.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                    side: BorderSide(color: p.border, width: 0.75),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openEditSheet(n, t),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: AgyStatusDot(
+                              color: p.highlightSwatchFor(n.colorToken),
+                              size: 6.5,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (n.title != null && n.title!.isNotEmpty)
+                                  Text(
+                                    n.title!,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                if (n.hasNote)
+                                  Text(
+                                    n.note!,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 12,
+                                      color: p.inkMuted,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildBlock({
     required String keyId,
     required int paragraphIndex,
     required String rawParagraph,
+    required int segStartInRaw,
+    required int segEndInRaw,
     required String displaySource,
     required TextSegmentKind kind,
     required bool isMatn,
+    required bool isLastSegmentOfParagraph,
     required bool isActiveMatch,
     required AppStrings strings,
-    required bool showAnnotationBelow,
-    required HighlightEntry? highlightEntry,
+    required List<HighlightEntry> chapterHighlights,
+    required StudyResources studyResources,
   }) {
     final p = context.palette;
     final s = widget.settings;
     final display = _displayText(displaySource);
+
+    final paraHighlights = chapterHighlights
+        .where((h) => h.paragraphIndex == paragraphIndex)
+        .toList(growable: false);
+    final legacyHighlight = paraHighlights.cast<HighlightEntry?>().firstWhere(
+          (h) => h != null && h.isLegacyFullParagraph,
+          orElse: () => null,
+        );
+    final spanEntries =
+        paraHighlights.where((h) => h.hasSpan).toList(growable: false);
+
+    final projected = HighlightSpanBuilder.projectToDisplay(
+      rawParagraph: rawParagraph,
+      segStartInRaw: segStartInRaw,
+      segEndInRaw: segEndInRaw,
+      showTashkeel: s.showTashkeel,
+      highlights: spanEntries,
+    );
+
+    final notesForSegment = <HighlightEntry>[
+      for (final r in projected)
+        if (r.entry.hasNote) r.entry,
+      if (isLastSegmentOfParagraph &&
+          legacyHighlight != null &&
+          legacyHighlight.hasNote)
+        legacyHighlight,
+    ];
+    final seenNoteIds = <String>{};
+    final uniqueNotes = notesForSegment
+        .where((e) => seenNoteIds.add(e.id))
+        .toList(growable: false);
+
+    final translation = s.englishReadingMode == EnglishReadingMode.arabicOnly
+        ? null
+        : studyResources.translationFor(widget.chapter.index, paragraphIndex);
+    final useWbwForParagraph =
+        s.englishReadingMode == EnglishReadingMode.wordByWord &&
+            translation != null &&
+            translation.wordGlosses.isNotEmpty;
 
     final hasRule = !isMatn &&
         (kind == TextSegmentKind.question ||
@@ -1509,33 +2156,66 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       color: (isMatn && s.highlightMatn) ? p.readingInkMatn : p.readingInk,
       fontWeight: isMatn && s.highlightMatn ? FontWeight.w700 : FontWeight.w400,
     );
-
     final textAlign = s.justifyText ? TextAlign.justify : TextAlign.right;
 
-    final Widget textWidget =
-        (widget.highlightQuery != null && widget.highlightQuery!.isNotEmpty)
-            ? Text.rich(
-                TextSpan(
-                  children: ArabicTextUtils.buildHighlightedSpans(
-                    text: display,
-                    query: widget.highlightQuery!,
-                    baseStyle: baseStyle,
-                    highlightStyle: baseStyle.copyWith(
-                      backgroundColor: isActiveMatch
-                          ? p.dotOrange.withValues(alpha: 0.42)
-                          : p.searchMatchBg,
-                      color: p.searchMatchInk,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                textAlign: textAlign,
-              )
-            : Text(display, style: baseStyle, textAlign: textAlign);
+    // When Word-by-Word is active on a translated paragraph, render the interlinear
+    // view once on the first segment and skip duplicate sibling segment bodies.
+    if (useWbwForParagraph && segStartInRaw > 0) {
+      return const SizedBox.shrink();
+    }
+
+    Widget textWidget;
+    if (useWbwForParagraph) {
+      textWidget = SelectionContainer.disabled(
+        child: WordByWordInterlinearView(
+          pairs: translation.wordGlosses,
+          fontFamily: s.fontFamily,
+          fontSize: s.fontSize,
+          showTashkeel: s.showTashkeel,
+          isMatn: isMatn,
+          resources: studyResources,
+          onTapWord: (word) => _openWordLookup(
+            word: word,
+            resources: studyResources,
+            paragraphIndex: paragraphIndex,
+            segStartInRaw: 0,
+            rawParagraph: rawParagraph,
+            blockKeyId: keyId,
+            strings: strings,
+          ),
+        ),
+      );
+    } else {
+      final spans = HighlightSpanBuilder.build(
+        displayText: display,
+        baseStyle: baseStyle,
+        palette: p,
+        userRanges: projected,
+        searchQuery: widget.highlightQuery,
+        isActiveSearchMatch: isActiveMatch,
+        flashingHighlightId: _flashingHighlightId,
+        enableWordTap: s.tapWordLookup,
+        onWordTap: (word, _) => _openWordLookup(
+          word: word,
+          resources: studyResources,
+          paragraphIndex: paragraphIndex,
+          segStartInRaw: segStartInRaw,
+          rawParagraph: rawParagraph,
+          blockKeyId: keyId,
+          strings: strings,
+        ),
+        onHighlightTap: (entry) => _openEditSheet(entry, strings),
+        recognizersOut: _activeRecognizers,
+      );
+      textWidget = Text.rich(
+        TextSpan(children: spans),
+        textAlign: textAlign,
+      );
+    }
 
     String? cueLabel;
     Color? ruleColor;
-    if (!isMatn) {
+    if (!isMatn && !useWbwForParagraph) {
       switch (kind) {
         case TextSegmentKind.question:
           cueLabel = strings.questionCueLabel;
@@ -1588,16 +2268,19 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       ],
     );
 
-    if (highlightEntry != null) {
+    if (legacyHighlight != null) {
+      final isFlashing = legacyHighlight.id == _flashingHighlightId;
       content = Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: p.highlightColorFor(highlightEntry.colorToken),
+          color: isFlashing
+              ? p.accent.withValues(alpha: 0.30)
+              : p.highlightColorFor(legacyHighlight.colorToken),
           borderRadius: BorderRadius.circular(10),
         ),
         child: content,
       );
-    } else if (isNote) {
+    } else if (!useWbwForParagraph && isNote) {
       content = Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -1607,7 +2290,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         ),
         child: content,
       );
-    } else if (hasRule && ruleColor != null) {
+    } else if (!useWbwForParagraph && hasRule && ruleColor != null) {
       content = ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: Stack(
@@ -1631,119 +2314,103 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     return Padding(
       key: _keyFor(keyId),
       padding: EdgeInsets.only(top: topGap, bottom: bottomGap),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: opacity,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: s.focusRulerMode
-              ? () => setState(() => _focusedBlockKey = keyId)
-              : null,
-          onLongPress: () => _openAnnotationSheet(
-            paragraphIndex,
-            rawParagraph,
-            highlightEntry,
-            strings,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              content,
-              if (showAnnotationBelow &&
-                  highlightEntry?.note != null &&
-                  highlightEntry!.note!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Directionality(
-                    textDirection: strings.lang.textDirection,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => _openAnnotationSheet(
-                        paragraphIndex,
-                        rawParagraph,
-                        highlightEntry,
-                        strings,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.surfaceElevated,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: p.border, width: 0.8),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+      child: Listener(
+        onPointerDown: (_) {
+          _lastPointerParagraphIndex = paragraphIndex;
+          _lastPointerSegStart = segStartInRaw;
+        },
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 180),
+          opacity: opacity,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: s.focusRulerMode
+                ? () => setState(() => _focusedBlockKey = keyId)
+                : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                content,
+                if (s.englishReadingMode == EnglishReadingMode.parallel &&
+                    isLastSegmentOfParagraph &&
+                    translation != null &&
+                    translation.english.isNotEmpty)
+                  SelectionContainer.disabled(
+                    child: ParallelEnglishBlock(
+                      englishText: translation.english,
+                      isMatn: isMatn,
+                    ),
+                  ),
+                if (uniqueNotes.isNotEmpty)
+                  SelectionContainer.disabled(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Column(
+                        children: [
+                          for (final noteEntry in uniqueNotes)
                             Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: AgyStatusDot(
-                                color: p.highlightSwatchFor(
-                                  highlightEntry.colorToken,
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Directionality(
+                                textDirection: strings.lang.textDirection,
+                                child: Material(
+                                  color: p.surfaceElevated,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side:
+                                        BorderSide(color: p.border, width: 0.8),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () =>
+                                        _openEditSheet(noteEntry, strings),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 6),
+                                            child: AgyStatusDot(
+                                              color: p.highlightSwatchFor(
+                                                noteEntry.colorToken,
+                                              ),
+                                              size: 6,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              noteEntry.note!,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.uiFont,
+                                                fontSize: 12.5,
+                                                color: p.inkMuted,
+                                                height: 1.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                size: 6,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                highlightEntry.note!,
-                                style: TextStyle(
-                                  fontFamily: AppTypography.uiFont,
-                                  fontSize: 12.5,
-                                  color: p.inkMuted,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    );
-  }
-
-  void _openAnnotationSheet(
-    int paragraphIndex,
-    String rawText,
-    HighlightEntry? existing,
-    AppStrings strings,
-  ) {
-    HapticFeedback.selectionClick();
-    showParagraphActionSheet(
-      context: context,
-      chapter: widget.chapter,
-      paragraphIndex: paragraphIndex,
-      paragraphText: rawText,
-      existing: existing,
-      onSave: (colorToken, note) {
-        ref.read(highlightsProvider.notifier).saveHighlight(
-              chapterIndex: widget.chapter.index,
-              paragraphIndex: paragraphIndex,
-              text: rawText,
-              colorToken: colorToken,
-              note: note,
-            );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strings.highlightSaved)),
-        );
-      },
-      onDelete: existing != null
-          ? () {
-              ref.read(highlightsProvider.notifier).deleteById(existing.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(strings.highlightRemoved)),
-              );
-            }
-          : null,
     );
   }
 }

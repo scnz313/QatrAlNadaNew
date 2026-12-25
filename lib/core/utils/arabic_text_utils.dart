@@ -136,7 +136,10 @@ class ArabicTextUtils {
     final words = source.trim().split(RegExp(r'\s+'));
     if (words.isEmpty) return null;
 
-    final queryTokens = normalizedQuery.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final queryTokens = normalizedQuery
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
     if (queryTokens.isEmpty) return null;
 
     final normWords = words.map(normalizeForSearch).toList();
@@ -155,7 +158,9 @@ class ArabicTextUtils {
       final pos = joined.indexOf(normalizedQuery);
       if (pos >= 0) {
         final prefix = joined.substring(0, pos);
-        matchIdx = prefix.trim().isEmpty ? 0 : prefix.trim().split(RegExp(r'\s+')).length;
+        matchIdx = prefix.trim().isEmpty
+            ? 0
+            : prefix.trim().split(RegExp(r'\s+')).length;
       }
     }
 
@@ -195,10 +200,8 @@ class ArabicTextUtils {
       return [TextSpan(text: text, style: baseStyle)];
     }
 
-    final queryTokens = normQuery
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toSet();
+    final queryTokens =
+        normQuery.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
 
     final words = text.split(' ');
     final spans = <TextSpan>[];
@@ -222,5 +225,129 @@ class ArabicTextUtils {
     required String chapterTitle,
   }) {
     return '«${quote.trim()}»\n— الإمام ابن هشام الأنصاري، شرح قطر الندى وبلّ الصدى ($chapterTitle)';
+  }
+
+  /// Strips tashkeel/tatweel while returning index maps between the raw string
+  /// and stripped string so span highlights stay exact when toggling diacritics.
+  static ({
+    String stripped,
+    List<int> rawToStripped,
+    List<int> strippedToRaw,
+  }) stripTashkeelWithMap(String raw) {
+    final buf = StringBuffer();
+    final rawToStripped = List<int>.filled(raw.length + 1, 0);
+    final strippedToRaw = <int>[];
+    for (int i = 0; i < raw.length; i++) {
+      rawToStripped[i] = strippedToRaw.length;
+      final ch = raw[i];
+      if (!_tashkeelRegex.hasMatch(ch)) {
+        strippedToRaw.add(i);
+        buf.write(ch);
+      }
+    }
+    rawToStripped[raw.length] = strippedToRaw.length;
+    strippedToRaw.add(raw.length);
+    return (
+      stripped: buf.toString(),
+      rawToStripped: rawToStripped,
+      strippedToRaw: strippedToRaw,
+    );
+  }
+
+  /// Trims punctuation/brackets from a tapped Arabic token for dictionary lookup.
+  static String cleanWordForLookup(String token) {
+    return token
+        .replaceAll(
+          RegExp(
+              r'^[^\u0621-\u064A\u0671]+|[^\u0621-\u064A\u0671\u064B-\u065F\u0670]+$'),
+          '',
+        )
+        .trim();
+  }
+
+  /// Locates a selected phrase inside [rawParagraph], supporting exact matches,
+  /// stripped-tashkeel selections, and collapsed whitespace. Returns `[start, end)`
+  /// in [rawParagraph] coordinates, or `null` if not found.
+  static (int, int)? findPhraseOffsets(
+    String rawParagraph,
+    String selectedPhrase, {
+    int hintStart = 0,
+  }) {
+    final target = selectedPhrase.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (target.isEmpty || rawParagraph.isEmpty) return null;
+
+    final clampedHint = hintStart.clamp(0, rawParagraph.length);
+
+    // 1. Direct exact match (fast path, prefers match at or after hintStart).
+    var idx = rawParagraph.indexOf(target, clampedHint);
+    if (idx < 0 && clampedHint > 0) {
+      idx = rawParagraph.indexOf(target);
+    }
+    if (idx >= 0) {
+      return (idx, idx + target.length);
+    }
+
+    // 2. Diacritic-insensitive match mapped back to raw indices.
+    final rawMap = stripTashkeelWithMap(rawParagraph);
+    final strippedTarget = stripTashkeel(target).trim();
+    if (strippedTarget.isNotEmpty) {
+      final strippedHint = rawMap.rawToStripped[clampedHint];
+      var sIdx = rawMap.stripped.indexOf(strippedTarget, strippedHint);
+      if (sIdx < 0 && strippedHint > 0) {
+        sIdx = rawMap.stripped.indexOf(strippedTarget);
+      }
+      if (sIdx >= 0) {
+        final rStart = rawMap.strippedToRaw[sIdx];
+        final sEnd = (sIdx + strippedTarget.length)
+            .clamp(0, rawMap.strippedToRaw.length - 1);
+        var rEnd = rawMap.strippedToRaw[sEnd];
+        // Extend trailing combining marks belonging to the last matched letter.
+        while (rEnd < rawParagraph.length &&
+            _tashkeelRegex.hasMatch(rawParagraph[rEnd])) {
+          rEnd++;
+        }
+        return (rStart, rEnd);
+      }
+    }
+
+    // 3. Fully normalized match (hamza/alif-maqsura/ta-marbuta insensitive) via word boundaries.
+    final rawWords = <({String text, int start, int end, String norm})>[];
+    for (final m in RegExp(r'\S+').allMatches(rawParagraph)) {
+      rawWords.add((
+        text: m.group(0)!,
+        start: m.start,
+        end: m.end,
+        norm: normalizeForSearch(m.group(0)!),
+      ));
+    }
+    final targetTokens = target
+        .split(RegExp(r'\s+'))
+        .map(normalizeForSearch)
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (targetTokens.isEmpty || targetTokens.length > rawWords.length) {
+      return null;
+    }
+
+    for (int pass = 0; pass < 2; pass++) {
+      for (int i = 0; i <= rawWords.length - targetTokens.length; i++) {
+        if (pass == 0 && rawWords[i].start < clampedHint) continue;
+        var ok = true;
+        for (int j = 0; j < targetTokens.length; j++) {
+          final rw = rawWords[i + j].norm;
+          final tw = targetTokens[j];
+          if (rw != tw &&
+              !((j == 0 || j == targetTokens.length - 1) && rw.contains(tw))) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          return (rawWords[i].start, rawWords[i + targetTokens.length - 1].end);
+        }
+      }
+    }
+
+    return null;
   }
 }

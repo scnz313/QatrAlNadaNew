@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/app_colors.dart';
@@ -100,6 +102,12 @@ class ReaderSettingsNotifier extends StateNotifier<ReaderSettings> {
 
   void setReadingBrightness(double value) =>
       _update(state.copyWith(readingBrightness: value.clamp(0.60, 1.0)));
+
+  void setEnglishReadingMode(EnglishReadingMode mode) =>
+      _update(state.copyWith(englishReadingMode: mode));
+
+  void toggleTapWordLookup() =>
+      _update(state.copyWith(tapWordLookup: !state.tapWordLookup));
 
   void resetTypography() => _update(
         state.copyWith(
@@ -216,8 +224,7 @@ class BookmarksNotifier extends StateNotifier<List<BookmarkEntry>> {
     int? paragraphIndex,
     String? note,
   }) {
-    final existingIdx =
-        state.indexWhere((b) => b.chapterIndex == chapterIndex);
+    final existingIdx = state.indexWhere((b) => b.chapterIndex == chapterIndex);
     final next = List<BookmarkEntry>.from(state);
     if (existingIdx >= 0) {
       next.removeAt(existingIdx);
@@ -262,7 +269,9 @@ final bookmarksProvider =
   return BookmarksNotifier(ref.read(localStorageProvider));
 });
 
-/// Persistent highlights and personal grammatical notes notifier.
+/// Persistent highlights and personal grammatical notes notifier (v2: supports
+/// multiple exact-span highlights per paragraph, standalone chapter notes, tags,
+/// undo restore, and Markdown/JSON export-import).
 class HighlightsNotifier extends StateNotifier<List<HighlightEntry>> {
   final LocalStorageService _storage;
 
@@ -275,63 +284,204 @@ class HighlightsNotifier extends StateNotifier<List<HighlightEntry>> {
     if (mounted) state = loaded;
   }
 
-  void saveHighlight({
-    required int chapterIndex,
-    required int paragraphIndex,
-    required String text,
-    required String colorToken,
-    String? note,
-  }) {
-    final trimmed = note?.trim();
-    final hasNote = trimmed != null && trimmed.isNotEmpty;
-    final next = List<HighlightEntry>.from(state);
-    final existing = next.indexWhere(
-      (h) =>
-          h.chapterIndex == chapterIndex && h.paragraphIndex == paragraphIndex,
-    );
-    if (existing >= 0) {
-      next[existing] = next[existing].copyWith(
-        colorToken: colorToken,
-        note: hasNote ? trimmed : null,
-        clearNote: !hasNote,
-      );
-    } else {
-      next.insert(
-        0,
-        HighlightEntry(
-          id: '${chapterIndex}_${paragraphIndex}_${DateTime.now().millisecondsSinceEpoch}',
-          chapterIndex: chapterIndex,
-          paragraphIndex: paragraphIndex,
-          text: text,
-          colorToken: colorToken,
-          note: hasNote ? trimmed : null,
-          createdAt: DateTime.now(),
-        ),
-      );
-    }
+  void _commit(List<HighlightEntry> next) {
     state = next;
     _storage.saveHighlights(next);
+  }
+
+  HighlightEntry saveHighlight({
+    String? id,
+    required int chapterIndex,
+    required int paragraphIndex,
+    int? startOffset,
+    int? endOffset,
+    required String text,
+    required String colorToken,
+    String? title,
+    String? note,
+    List<String> tags = const [],
+    bool isStandalone = false,
+  }) {
+    final trimmedNote = note?.trim();
+    final hasNote = trimmedNote != null && trimmedNote.isNotEmpty;
+    final trimmedTitle = title?.trim();
+    final hasTitle = trimmedTitle != null && trimmedTitle.isNotEmpty;
+    final now = DateTime.now();
+    final next = List<HighlightEntry>.from(state);
+
+    if (id != null && id.isNotEmpty) {
+      final existingIdx = next.indexWhere((h) => h.id == id);
+      if (existingIdx >= 0) {
+        final updated = next[existingIdx].copyWith(
+          paragraphIndex: paragraphIndex,
+          startOffset: startOffset,
+          endOffset: endOffset,
+          clearSpan: startOffset == null || endOffset == null,
+          text: text,
+          colorToken: colorToken,
+          title: hasTitle ? trimmedTitle : null,
+          clearTitle: !hasTitle,
+          note: hasNote ? trimmedNote : null,
+          clearNote: !hasNote,
+          tags: tags,
+          isStandalone: isStandalone,
+          updatedAt: now,
+        );
+        next[existingIdx] = updated;
+        _commit(next);
+        return updated;
+      }
+    }
+
+    final created = HighlightEntry(
+      id: id ??
+          '${chapterIndex}_${paragraphIndex}_${now.microsecondsSinceEpoch}',
+      chapterIndex: chapterIndex,
+      paragraphIndex: paragraphIndex,
+      startOffset: startOffset,
+      endOffset: endOffset,
+      text: text,
+      colorToken: colorToken,
+      title: hasTitle ? trimmedTitle : null,
+      note: hasNote ? trimmedNote : null,
+      tags: tags,
+      isStandalone: isStandalone,
+      createdAt: now,
+      updatedAt: now,
+    );
+    next.insert(0, created);
+    _commit(next);
+    return created;
+  }
+
+  void restoreEntry(HighlightEntry entry, {int? atIndex}) {
+    final next = List<HighlightEntry>.from(state)
+      ..removeWhere((h) => h.id == entry.id);
+    final idx = (atIndex ?? 0).clamp(0, next.length);
+    next.insert(idx, entry);
+    _commit(next);
   }
 
   void deleteById(String id) {
     final next = state.where((h) => h.id != id).toList();
-    state = next;
-    _storage.saveHighlights(next);
+    _commit(next);
   }
 
-  HighlightEntry? findForParagraph(int chapterIndex, int paragraphIndex) {
+  List<HighlightEntry> forParagraph(int chapterIndex, int paragraphIndex) {
+    return state
+        .where(
+          (h) =>
+              !h.isStandalone &&
+              h.chapterIndex == chapterIndex &&
+              h.paragraphIndex == paragraphIndex,
+        )
+        .toList(growable: false);
+  }
+
+  List<HighlightEntry> standaloneForChapter(int chapterIndex) {
+    return state
+        .where((h) => h.isStandalone && h.chapterIndex == chapterIndex)
+        .toList(growable: false);
+  }
+
+  HighlightEntry? findById(String id) {
     for (final h in state) {
-      if (h.chapterIndex == chapterIndex &&
-          h.paragraphIndex == paragraphIndex) {
-        return h;
-      }
+      if (h.id == id) return h;
     }
     return null;
   }
 
+  String exportAsJson() {
+    final payload = {
+      'app': 'qatar_al_nada',
+      'schemaVersion': 2,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'entries': state.map((e) => e.toJson()).toList(),
+    };
+    return const JsonEncoder.withIndent('  ').convert(payload);
+  }
+
+  String exportAsMarkdown(List<BookChapter> chapters, AppStrings t) {
+    final buf = StringBuffer();
+    buf.writeln('# ${t.appTitle} — ${t.highlightsTitle}');
+    buf.writeln();
+    final sorted = List<HighlightEntry>.from(state)
+      ..sort((a, b) {
+        final cmp = a.chapterIndex.compareTo(b.chapterIndex);
+        if (cmp != 0) return cmp;
+        final ap = a.isStandalone ? -1 : a.paragraphIndex;
+        final bp = b.isStandalone ? -1 : b.paragraphIndex;
+        if (ap != bp) return ap.compareTo(bp);
+        return (a.startOffset ?? 0).compareTo(b.startOffset ?? 0);
+      });
+    int? currentCh;
+    for (final h in sorted) {
+      final ch = (h.chapterIndex >= 0 && h.chapterIndex < chapters.length)
+          ? chapters[h.chapterIndex]
+          : null;
+      if (currentCh != h.chapterIndex) {
+        currentCh = h.chapterIndex;
+        final title = ch != null
+            ? '${ch.id}. ${ch.title}'
+            : t.chapterLabel(h.chapterIndex + 1, useArabicIndic: false);
+        buf.writeln('## $title');
+        buf.writeln();
+      }
+      if (h.isStandalone) {
+        buf.writeln(
+            '### ${h.title?.isNotEmpty == true ? h.title : t.standaloneNoteLabel}');
+      } else {
+        buf.writeln('> ${h.text.trim()}');
+      }
+      if (h.hasNote) {
+        buf.writeln();
+        buf.writeln(h.note!.trim());
+      }
+      if (h.tags.isNotEmpty) {
+        buf.writeln();
+        buf.writeln(
+            'Tags: ${h.tags.map((tag) => '#${t.noteTagLabel(tag)}').join(' ')}');
+      }
+      buf.writeln();
+      buf.writeln('---');
+      buf.writeln();
+    }
+    return buf.toString().trimRight();
+  }
+
+  /// Parses and imports a JSON backup exported by [exportAsJson] or raw list.
+  /// Returns the number of added/updated entries, or throws [FormatException].
+  int importFromJson(String rawJson, {bool merge = true}) {
+    final decoded = json.decode(rawJson);
+    final rawList = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic> && decoded['entries'] is List)
+            ? decoded['entries'] as List
+            : throw const FormatException('Invalid notes backup format');
+    final incoming = <HighlightEntry>[];
+    for (final item in rawList) {
+      if (item is Map<String, dynamic>) {
+        incoming.add(HighlightEntry.fromJson(item));
+      }
+    }
+    if (!merge) {
+      _commit(incoming);
+      return incoming.length;
+    }
+    final byId = <String, HighlightEntry>{for (final h in state) h.id: h};
+    var count = 0;
+    for (final h in incoming) {
+      byId[h.id] = h;
+      count++;
+    }
+    final merged = byId.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _commit(merged);
+    return count;
+  }
+
   void clearAll() {
-    state = const [];
-    _storage.saveHighlights(state);
+    _commit(const []);
   }
 }
 

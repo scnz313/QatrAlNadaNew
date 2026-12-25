@@ -4,11 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qatar_al_nada/app.dart';
 import 'package:qatar_al_nada/core/design/app_colors.dart';
 import 'package:qatar_al_nada/core/design/app_typography.dart';
+import 'package:qatar_al_nada/core/l10n/app_strings.dart';
 import 'package:qatar_al_nada/core/utils/arabic_text_utils.dart';
 import 'package:qatar_al_nada/core/utils/book_content_parser.dart';
+import 'package:qatar_al_nada/core/utils/highlight_span_builder.dart';
 import 'package:qatar_al_nada/data/book_catalog.dart';
 import 'package:qatar_al_nada/data/book_repository.dart';
+import 'package:qatar_al_nada/data/local_storage_service.dart';
 import 'package:qatar_al_nada/data/models/book_models.dart';
+import 'package:qatar_al_nada/data/study_resources_repository.dart';
 import 'package:qatar_al_nada/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +20,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ArabicTextUtils', () {
-    test('normalizes diacritics, hamza variants, alif maqsura, and ta marbuta', () {
+    test('normalizes diacritics, hamza variants, alif maqsura, and ta marbuta',
+        () {
       expect(
         ArabicTextUtils.normalizeForSearch('إِنَّ الْمُبْتَدَأَ وَالْخَبَرَ'),
         equals('ان المبتدا والخبر'),
@@ -34,9 +39,11 @@ void main() {
       );
     });
 
-    test('formats Arabic-Indic digits, thousands separator, and pluralization', () {
+    test('formats Arabic-Indic digits, thousands separator, and pluralization',
+        () {
       expect(ArabicTextUtils.formatNumber(90), equals('٩٠'));
-      expect(ArabicTextUtils.formatNumber(90, useArabicIndic: false), equals('90'));
+      expect(ArabicTextUtils.formatNumber(90, useArabicIndic: false),
+          equals('90'));
       expect(ArabicTextUtils.formatCount(36744), equals('٣٦٬٧٤٤'));
       expect(ArabicTextUtils.formatChaptersCount(1), equals('فصل واحد'));
       expect(ArabicTextUtils.formatChaptersCount(2), equals('فصلان'));
@@ -46,7 +53,8 @@ void main() {
       expect(ArabicTextUtils.formatMatchesCount(55), equals('٥٥ موضعاً'));
     });
 
-    test('whole-word highlight preserves word boundaries for cursive shaping', () {
+    test('whole-word highlight preserves word boundaries for cursive shaping',
+        () {
       final spans = ArabicTextUtils.buildHighlightedSpans(
         text: 'فَأَمَّا الِاسْمُ فَيعرف بأل',
         query: 'الاسم',
@@ -71,7 +79,9 @@ void main() {
       expect(expected, equals(91));
     });
 
-    test('loads all 90 chapters, fixes split boundaries, and searches normalized Arabic', () async {
+    test(
+        'loads all 90 chapters, fixes split boundaries, and searches normalized Arabic',
+        () async {
       final repo = BookRepository();
       final chapters = await repo.loadChapters();
 
@@ -104,25 +114,31 @@ void main() {
     });
 
     test('BookContentParser leaves clean text untouched', () {
-      final paras = BookContentParser.parseParagraphs(1, 'بِسم الله\n\nالْحَمد لله');
+      final paras =
+          BookContentParser.parseParagraphs(1, 'بِسم الله\n\nالْحَمد لله');
       expect(paras.length, equals(2));
       expect(paras.first, equals('بِسم الله'));
     });
   });
 
-  testWidgets('Antigravity Mobile UI renders Home, Switcher, Search, Library, Settings, and Reader on phone width', (tester) async {
+  testWidgets(
+      'Antigravity Mobile UI renders Home, Switcher, Search, Library, Settings, and Reader on phone width',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
-    final chapters = await tester.runAsync(() => BookRepository().loadChapters());
+    final chapters =
+        await tester.runAsync(() => BookRepository().loadChapters());
     expect(chapters, isNotNull);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           chaptersProvider.overrideWith((ref) async => chapters!),
+          studyResourcesProvider
+              .overrideWith((ref) async => const StudyResources()),
         ],
         child: const QatrAlNadaApp(),
       ),
@@ -227,7 +243,9 @@ void main() {
   });
 
   group('Reading Engine v3.3.0 Integrity', () {
-    test('segmentSharhParagraph preserves 100% of text verbatim across all 90 chapters', () async {
+    test(
+        'segmentSharhParagraph preserves 100% of text verbatim across all 90 chapters',
+        () async {
       final chapters = await BookRepository().loadChapters();
       var totalBefore = 0;
       var totalAfter = 0;
@@ -252,14 +270,16 @@ void main() {
       expect(totalAfter, greaterThan(totalBefore + 120));
 
       // Verify chapter 20 (longest wall of text) breaks cleanly & flags objection/reply.
-      final ch20Segs =
-          BookContentParser.segmentSharhParagraph(chapters[19].sharhParagraphs.first);
+      final ch20Segs = BookContentParser.segmentSharhParagraph(
+          chapters[19].sharhParagraphs.first);
       expect(ch20Segs.length, greaterThanOrEqualTo(5));
       expect(ch20Segs.any((s) => s.kind == TextSegmentKind.question), isTrue);
       expect(ch20Segs.any((s) => s.kind == TextSegmentKind.answer), isTrue);
     });
 
-    test('ReaderSettings.fromJson stays backward-compatible with older persisted JSON', () {
+    test(
+        'ReaderSettings.fromJson stays backward-compatible with older persisted JSON',
+        () {
       final legacy = ReaderSettings.fromJson(const {
         'themeMode': 'parchment',
         'fontFamily': 'Amiri',
@@ -275,7 +295,9 @@ void main() {
       expect(legacy.justifyText, isFalse);
     });
 
-    test('optical font scaling normalizes perceived size across Arabic typefaces', () {
+    test(
+        'optical font scaling normalizes perceived size across Arabic typefaces',
+        () {
       final amiri = AppTypography.effectiveFontSize('Amiri', 20);
       final scheherazade =
           AppTypography.effectiveFontSize('ScheherazadeNew', 20);
@@ -286,17 +308,22 @@ void main() {
     });
   });
 
-  testWidgets('Reader supports In-Chapter Find, Focus/Zen mode, and quick font stepper', (tester) async {
+  testWidgets(
+      'Reader supports In-Chapter Find, Focus/Zen mode, and quick font stepper',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
-    final chapters = await tester.runAsync(() => BookRepository().loadChapters());
+    final chapters =
+        await tester.runAsync(() => BookRepository().loadChapters());
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           chaptersProvider.overrideWith((ref) async => chapters!),
+          studyResourcesProvider
+              .overrideWith((ref) async => const StudyResources()),
         ],
         child: const QatrAlNadaApp(),
       ),
@@ -349,5 +376,229 @@ void main() {
     await tester.tap(find.text('إظهار الأدوات'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('خيارات'), findsOneWidget);
+  });
+
+  group('Notes v2 & English Study v3.4.0', () {
+    test(
+        'segmentSharhParagraph startInRaw/endInRaw slice raw paragraphs verbatim across all 90 chapters',
+        () async {
+      final chapters = await BookRepository().loadChapters();
+      for (final ch in chapters) {
+        for (final raw in ch.sharhParagraphs) {
+          final clean = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+          if (clean.isEmpty) continue;
+          final segs = BookContentParser.segmentSharhParagraph(raw);
+          for (final seg in segs) {
+            expect(
+              clean.substring(seg.startInRaw, seg.endInRaw),
+              equals(seg.text),
+              reason: 'Offset mismatch in chapter ${ch.id}',
+            );
+          }
+        }
+      }
+    });
+
+    test(
+        'stripTashkeelWithMap & findPhraseOffsets locate diacritic-stripped and repeated phrases',
+        () {
+      const raw = 'قَالَ زَيْدٌ وَقَالَ زَيْدٌ ثَانِيَةً';
+      final first = ArabicTextUtils.findPhraseOffsets(raw, 'زيد');
+      expect(first, isNotNull);
+      expect(raw.substring(first!.$1, first.$2), equals('زَيْدٌ'));
+
+      final second = ArabicTextUtils.findPhraseOffsets(
+        raw,
+        'زيد',
+        hintStart: first.$2,
+      );
+      expect(second, isNotNull);
+      expect(second!.$1, greaterThan(first.$2));
+      expect(raw.substring(second.$1, second.$2), equals('زَيْدٌ'));
+    });
+
+    test(
+        'HighlightSpanBuilder projects raw span offsets accurately when tashkeel is hidden',
+        () {
+      const raw = 'الْكَلِمَةُ قَوْلٌ مُفْرَدٌ';
+      final start = raw.indexOf('قَوْلٌ');
+      final end = start + 'قَوْلٌ'.length;
+      final entry = HighlightEntry(
+        id: 'h1',
+        chapterIndex: 1,
+        paragraphIndex: 0,
+        startOffset: start,
+        endOffset: end,
+        text: 'قَوْلٌ',
+        colorToken: 'purple',
+        note: 'جنس قريب',
+        tags: const ['definition'],
+        createdAt: DateTime(2026, 12, 24),
+      );
+      final projected = HighlightSpanBuilder.projectToDisplay(
+        rawParagraph: raw,
+        segStartInRaw: 0,
+        segEndInRaw: raw.length,
+        showTashkeel: false,
+        highlights: [entry],
+      );
+      expect(projected, hasLength(1));
+      final stripped = ArabicTextUtils.stripTashkeel(raw);
+      expect(
+        stripped.substring(projected.first.start, projected.first.end),
+        equals('قول'),
+      );
+    });
+
+    test(
+        'HighlightsNotifier supports multiple highlights per paragraph, standalone notes, JSON & Markdown export-import',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = LocalStorageService();
+      final notifier = HighlightsNotifier(storage);
+      final chapters = await BookRepository().loadChapters();
+
+      notifier.saveHighlight(
+        chapterIndex: 1,
+        paragraphIndex: 0,
+        startOffset: 0,
+        endOffset: 10,
+        text: 'تطلق الكلمة',
+        colorToken: 'amber',
+        tags: const ['definition'],
+      );
+      notifier.saveHighlight(
+        chapterIndex: 1,
+        paragraphIndex: 0,
+        startOffset: 20,
+        endOffset: 30,
+        text: 'القول المفرد',
+        colorToken: 'purple',
+        note: 'تعريف مهم',
+        tags: const ['rule'],
+      );
+      notifier.saveHighlight(
+        chapterIndex: 1,
+        paragraphIndex: -1,
+        text: '',
+        colorToken: 'blue',
+        title: 'ملخص الفصل',
+        note: 'أقسام الكلمة ثلاثة بالاستقراء',
+        isStandalone: true,
+      );
+
+      expect(notifier.forParagraph(1, 0), hasLength(2));
+      expect(notifier.standaloneForChapter(1), hasLength(1));
+
+      final md = notifier.exportAsMarkdown(
+        chapters,
+        AppStrings.of(AppLanguage.en),
+      );
+      expect(md, contains('تطلق الكلمة'));
+      expect(md, contains('القول المفرد'));
+      expect(md, contains('ملخص الفصل'));
+      expect(md, contains('#Definition'));
+
+      final backup = notifier.exportAsJson();
+      notifier.clearAll();
+      expect(notifier.state, isEmpty);
+      final imported = notifier.importFromJson(backup);
+      expect(imported, equals(3));
+      expect(notifier.state, hasLength(3));
+    });
+
+    test(
+        'StudyResources loads Nahw glossary, Kaikki lexicon, and Ch. 1–5 1:1 word-by-word translations',
+        () async {
+      final resources = await StudyResourcesRepository().load();
+      final chapters = await BookRepository().loadChapters();
+
+      expect(resources.glossary.length, greaterThanOrEqualTo(60));
+      expect(resources.lexicon.length, greaterThanOrEqualTo(3000));
+
+      // Verify stem stripping + glossary lookup
+      final hit1 = resources.lookupWord('التَّنْوِين');
+      expect(hit1.glossaryTerm, isNotNull);
+      expect(hit1.glossaryTerm!.transliteration, contains('tanw'));
+
+      final hit2 = resources.lookupWord('وبالتنوين');
+      expect(hit2.glossaryTerm, isNotNull);
+      expect(hit2.matchedViaStem, isTrue);
+
+      // Verify Ch. 1–5 translations align verbatim 1:1 with canonical tokens
+      for (int chIdx = 0; chIdx < 5; chIdx++) {
+        final paras = chapters[chIdx].paragraphs;
+        for (int pIdx = 0; pIdx < paras.length; pIdx++) {
+          final tr = resources.translationFor(chIdx, pIdx);
+          expect(tr, isNotNull,
+              reason: 'Missing pilot translation ch$chIdx p$pIdx');
+          expect(tr!.english, isNotEmpty);
+          final rawTokens = paras[pIdx].split(' ');
+          expect(
+            tr.wordGlosses.map((e) => e.$1).toList(),
+            equals(rawTokens),
+            reason: 'Word-by-word misalignment in ch$chIdx p$pIdx',
+          );
+        }
+      }
+    });
+
+    testWidgets(
+        'Reader switches to Parallel EN and Word by word, and Library filters standalone notes',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+
+      final chapters =
+          await tester.runAsync(() => BookRepository().loadChapters());
+      final resources =
+          await tester.runAsync(() => StudyResourcesRepository().load());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            chaptersProvider.overrideWith((ref) async => chapters!),
+            studyResourcesProvider.overrideWith((ref) async => resources!),
+          ],
+          child: const QatrAlNadaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Open Chapter 2 (included in pilot)
+      await tester.tap(find.text('تعريف الكلمة وأقسامها').first);
+      await tester.pumpAndSettle();
+
+      // Switch to Parallel EN via quick display settings
+      await tester.tap(find.byTooltip('إعدادات العرض'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('ترجمة أسفل النص'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ترجمة أسفل النص'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('مسودة ترجمة آلية'), findsOneWidget);
+      expect(find.textContaining('qawl mufrad'), findsOneWidget);
+
+      // Switch to Word by word mode and tap a glossary word tile
+      await tester.tap(find.byTooltip('إعدادات العرض'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('كلمة بكلمة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('كلمة بكلمة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      expect(find.text('the-word'), findsWidgets);
+
+      await tester.tap(find.text('الْكَلِمَة').first);
+      await tester.pumpAndSettle();
+      expect(find.text('مصطلح نحوي'), findsOneWidget);
+      expect(find.textContaining('al-kalimah'), findsOneWidget);
+    });
   });
 }

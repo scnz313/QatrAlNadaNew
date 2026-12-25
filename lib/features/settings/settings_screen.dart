@@ -6,6 +6,7 @@ import '../../core/design/app_typography.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/widgets/agy_primitives.dart';
+import '../../data/models/book_models.dart';
 import '../../state/providers.dart';
 
 /// Pure Antigravity Mobile-style Settings screen with Language switcher (`العربية` / `English`),
@@ -412,6 +413,50 @@ class SettingsScreen extends ConsumerWidget {
                       ],
                     ),
 
+                    AgySectionLabel(t.englishStudySection),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AgySegmentedToggle<EnglishReadingMode>(
+                        value: s.englishReadingMode,
+                        items: [
+                          (EnglishReadingMode.arabicOnly, t.englishArabicOnly),
+                          (EnglishReadingMode.parallel, t.englishParallel),
+                          (EnglishReadingMode.wordByWord, t.englishWordByWord),
+                        ],
+                        onChanged: notifier.setEnglishReadingMode,
+                      ),
+                    ),
+                    AgyGroupedCard(
+                      color: p.surface,
+                      children: [
+                        SwitchListTile(
+                          dense: true,
+                          title: Text(
+                            t.tapWordLookupToggle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 14,
+                              color: p.ink,
+                            ),
+                          ),
+                          value: s.tapWordLookup,
+                          onChanged: (_) => notifier.toggleTapWordLookup(),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                          child: Text(
+                            t.pilotCoverageNote,
+                            style: TextStyle(
+                              fontFamily: AppTypography.uiFont,
+                              fontSize: 12,
+                              color: p.inkSubtle,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
                     AgySectionLabel(t.aboutSection),
                     AgyGroupedCard(
                       color: p.surface,
@@ -451,7 +496,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        t.versionLabel('3.3.0', useArabicIndic: useAr),
+                        t.versionLabel('3.4.0', useArabicIndic: useAr),
                         style: TextStyle(
                           fontFamily: AppTypography.uiFont,
                           fontSize: 12,

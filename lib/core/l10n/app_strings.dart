@@ -113,13 +113,15 @@ class AppStrings {
 
   // Counts & formatting
   String formatSavedBookmarks(int count, {required bool useArabicIndic}) {
-    final n = ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
+    final n =
+        ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
     if (isEn) return '$n saved';
     return '$n محفوظ';
   }
 
   String formatNotesCount(int count, {required bool useArabicIndic}) {
-    final n = ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
+    final n =
+        ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
     if (isEn) return count == 1 ? '1 note' : '$n notes';
     return '$n ملاحظة';
   }
@@ -129,8 +131,10 @@ class AppStrings {
     int total, {
     required bool useArabicIndic,
   }) {
-    final d = ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
-    final t = ArabicTextUtils.formatNumber(total, useArabicIndic: useArabicIndic);
+    final d =
+        ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
+    final t =
+        ArabicTextUtils.formatNumber(total, useArabicIndic: useArabicIndic);
     if (isEn) return '$d of $t completed';
     return 'أُنجز $d من $t';
   }
@@ -140,8 +144,10 @@ class AppStrings {
     int total, {
     required bool useArabicIndic,
   }) {
-    final d = ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
-    final t = ArabicTextUtils.formatNumber(total, useArabicIndic: useArabicIndic);
+    final d =
+        ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
+    final t =
+        ArabicTextUtils.formatNumber(total, useArabicIndic: useArabicIndic);
     if (isEn) return '$d of $t chapters completed';
     return 'أُنجز $d من $t فصلاً';
   }
@@ -165,7 +171,8 @@ class AppStrings {
       chapterCount,
       useArabicIndic: useArabicIndic,
     );
-    final d = ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
+    final d =
+        ArabicTextUtils.formatNumber(done, useArabicIndic: useArabicIndic);
     if (isEn) return '$chaptersStr · $d done';
     return '$chaptersStr · أُنجز $d';
   }
@@ -211,10 +218,12 @@ class AppStrings {
     final diffDays = today.difference(target).inDays;
     if (diffDays <= 0) return isEn ? 'Today' : 'اليوم';
     if (diffDays == 1) return isEn ? 'Yesterday' : 'أمس';
-    final d = ArabicTextUtils.formatNumber(date.day, useArabicIndic: useArabicIndic);
-    final m =
-        ArabicTextUtils.formatNumber(date.month, useArabicIndic: useArabicIndic);
-    final y = ArabicTextUtils.formatNumber(date.year, useArabicIndic: useArabicIndic);
+    final d =
+        ArabicTextUtils.formatNumber(date.day, useArabicIndic: useArabicIndic);
+    final m = ArabicTextUtils.formatNumber(date.month,
+        useArabicIndic: useArabicIndic);
+    final y =
+        ArabicTextUtils.formatNumber(date.year, useArabicIndic: useArabicIndic);
     return isEn ? '$y-$m-$d' : '$d/$m/$y';
   }
 
@@ -224,8 +233,7 @@ class AppStrings {
   String get addBookmark => isEn ? 'Save bookmark' : 'حفظ علامة مرجعية';
   String get removeBookmark =>
       isEn ? 'Remove bookmark' : 'إزالة العلامة المرجعية';
-  String get bookmarkAdded =>
-      isEn ? 'Saved to bookmarks' : 'حُفظ في العلامات';
+  String get bookmarkAdded => isEn ? 'Saved to bookmarks' : 'حُفظ في العلامات';
   String get bookmarkRemoved =>
       isEn ? 'Bookmark removed' : 'أُزيلت العلامة المرجعية';
   String get showMatnAndSharh =>
@@ -259,10 +267,8 @@ class AppStrings {
       : 'تم تمييز نتائج البحث عن «$q»';
   String get highlightSaved =>
       isEn ? 'Highlight & note saved' : 'حُفظ التظليل والملاحظة';
-  String get highlightRemoved =>
-      isEn ? 'Highlight removed' : 'أُزيل التظليل';
-  String get findInChapter =>
-      isEn ? 'Find in chapter' : 'البحث داخل الفصل';
+  String get highlightRemoved => isEn ? 'Highlight removed' : 'أُزيل التظليل';
+  String get findInChapter => isEn ? 'Find in chapter' : 'البحث داخل الفصل';
   String get findInChapterHint =>
       isEn ? 'Find word or phrase...' : 'ابحث عن كلمة أو عبارة...';
   String get noMatchesInChapter => isEn ? 'No matches' : 'لا توجد مطابقة';
@@ -270,8 +276,7 @@ class AppStrings {
   String get previousMatch => isEn ? 'Previous match' : 'الموضع السابق';
   String get enterZenMode => isEn ? 'Focus mode' : 'وضع القراءة الصافية';
   String get exitZenMode => isEn ? 'Exit focus mode' : 'إظهار الأدوات';
-  String get copyChapterText =>
-      isEn ? 'Copy chapter text' : 'نسخ نص الفصل';
+  String get copyChapterText => isEn ? 'Copy chapter text' : 'نسخ نص الفصل';
   String get copiedChapterText =>
       isEn ? 'Chapter text copied' : 'تم نسخ نص الفصل';
   String get decreaseFont => isEn ? 'Decrease font size' : 'تصغير الخط';
@@ -284,35 +289,124 @@ class AppStrings {
       isEn ? 'Reading dimmer' : 'إضاءة القراءة';
   String get smartParagraphsToggle =>
       isEn ? 'Smart paragraph breaks' : 'تقسيم الفقرات الذكي';
-  String get focusRulerToggle =>
-      isEn ? 'Reading focus ruler' : 'مسطرة التركيز';
+  String get focusRulerToggle => isEn ? 'Reading focus ruler' : 'مسطرة التركيز';
   String get tapEdgesToTurnToggle =>
       isEn ? 'Tap edges to flip pages' : 'النقر على الحواف للتقليب';
   String get keepScreenAwakeToggle =>
       isEn ? 'Keep screen awake' : 'إبقاء الشاشة مضاءة';
-  String get readingComfortSection =>
-      isEn ? 'Reading comfort' : 'راحة القراءة';
+  String get readingComfortSection => isEn ? 'Reading comfort' : 'راحة القراءة';
   String get readingToolsSection => isEn ? 'Reading tools' : 'أدوات القراءة';
 
   // Highlight / annotation sheet
   String get editNoteTitle => isEn ? 'Edit note' : 'تعديل الملاحظة';
   String get addHighlightTitle => isEn ? 'Highlight & note' : 'تظليل وحاشية';
-  String get copyWithCitation =>
-      isEn ? 'Copy with citation' : 'نسخ مع الإحالة';
+  String get addChapterNoteTitle =>
+      isEn ? 'Add chapter note' : 'إضافة حاشية للفصل';
+  String get editChapterNoteTitle =>
+      isEn ? 'Edit chapter note' : 'تعديل حاشية الفصل';
+  String get standaloneNoteLabel => isEn ? 'Chapter note' : 'حاشية فصل';
+  String get chapterNotesSection => isEn ? 'Chapter notes' : 'حواشي الفصل';
+  String get noteTitleHint =>
+      isEn ? 'Short title (optional)...' : 'عنوان مختصر (اختياري)...';
+  String get copyWithCitation => isEn ? 'Copy with citation' : 'نسخ مع الإحالة';
   String get copiedWithCitation =>
       isEn ? 'Copied quote with citation' : 'تم نسخ النص مع الإحالة';
   String get noteHint => isEn
       ? 'Add a note or grammatical parse (optional)...'
       : 'أضف ملاحظة أو إعراباً (اختياري)...';
+  String get standaloneNoteHint => isEn
+      ? 'Write your summary, rule, or question...'
+      : 'اكتب ملخصك أو القاعدة أو سؤالك...';
+  String get noteSaved => isEn ? 'Note saved' : 'حُفظت الملاحظة';
+  String get noteRequired =>
+      isEn ? 'Write a note before saving.' : 'اكتب ملاحظة قبل الحفظ.';
+  String get highlightAction => isEn ? 'Highlight' : 'تظليل';
+  String get addNoteAction => isEn ? 'Note' : 'حاشية';
+  String get lookupAction => isEn ? 'Look up' : 'معجم';
+  String get selectedQuoteLabel => isEn ? 'Selected quote' : 'النص المحدّد';
+  String get tagsLabel => isEn ? 'Tags' : 'الوسوم';
+  String get editLabel => isEn ? 'Edit' : 'تعديل';
+  String get filterHighlightsOnly => isEn ? 'Highlights' : 'التظليلات';
+  String get filterNotesOnly => isEn ? 'Notes' : 'الحواشي';
+  String get searchNotesHint =>
+      isEn ? 'Search quotes, notes, tags...' : 'ابحث في الاقتباسات والحواشي...';
+  String get exportLabel => isEn ? 'Export' : 'تصدير';
+  String get copyMarkdownLabel => isEn ? 'Copy Markdown' : 'نسخ كـ Markdown';
+  String get copyJsonLabel => isEn ? 'Copy JSON backup' : 'نسخ احتياطي JSON';
+  String get importJsonLabel => isEn ? 'Import JSON backup' : 'استيراد JSON';
+  String get importJsonHint =>
+      isEn ? 'Paste exported JSON here...' : 'الصق نص JSON الاحتياطي هنا...';
+  String get copiedExport =>
+      isEn ? 'Notes copied to clipboard' : 'تم نسخ الحواشي إلى الحافظة';
+  String importedCountMsg(int n) =>
+      isEn ? 'Imported $n entries' : 'تم استيراد $n عنصراً';
+  String get invalidImportMsg =>
+      isEn ? 'Invalid JSON backup.' : 'صيغة JSON غير صالحة.';
+  String get jumpToPassage => isEn ? 'Open in chapter' : 'فتح الموضع';
+
+  // English translation & word lookup
+  String get englishStudySection =>
+      isEn ? 'English study aid' : 'الدعم الإنجليزي للدراسة';
+  String get englishModeLabel =>
+      isEn ? 'English text mode' : 'وضع الترجمة الإنجليزية';
+  String get englishArabicOnly => isEn ? 'Arabic only' : 'العربية فقط';
+  String get englishParallel => isEn ? 'Parallel EN' : 'ترجمة أسفل النص';
+  String get englishWordByWord => isEn ? 'Word by word' : 'كلمة بكلمة';
+  String get tapWordLookupToggle =>
+      isEn ? 'Tap word for dictionary' : 'انقر الكلمة للمعجم';
+  String get aiDraftBadge => isEn
+      ? 'AI draft · not scholar-reviewed'
+      : 'مسودة ترجمة آلية · غير محقّقة';
+  String get pilotCoverageNote => isEn
+      ? 'Translation pilot covers Chapters 1–5 completely (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
+      : 'تشمل مسودة الترجمة التجريبية الفصول ١–٥ بالكامل (موازية وكلمة بكلمة). انقر أي كلمة في أي فصل للمعجم الفوري.';
+  String get dictionaryTitle =>
+      isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
+  String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';
+  String get rootLabel => isEn ? 'Root' : 'الجذر';
+  String get lemmaLabel => isEn ? 'Form' : 'الأصل';
+  String get noDictionaryMatch => isEn
+      ? 'No offline entry found for this inflected word.'
+      : 'لم يُعثر على مدخل لهذه الكلمة في المعجم المحلي.';
+  String get reportMistake => isEn ? 'Copy report note' : 'نسخ ملاحظة تصحيح';
+  String get reportCopied =>
+      isEn ? 'Copied word report to clipboard' : 'تم نسخ ملاحظة التصحيح';
+  String get highlightWordAction => isEn ? 'Highlight word' : 'تظليل الكلمة';
+  String get attributionLexicon => isEn
+      ? 'Offline glossary & dictionary entries include Wiktionary Arabic→English data via Kaikki.org (CC BY-SA 4.0) and an in-house classical Nahw terminology glossary. Pilot English sentences and word-by-word glosses are AI-assisted study drafts.'
+      : 'يعتمد المعجم المحلي على بيانات Wiktionary العربية-الإنجليزية عبر Kaikki.org (CC BY-SA 4.0) إلى جانب معجم مصطلحات نحوية مُعدّ للكتاب. الجمل والترجمة الحرفية التجريبية مسودات دراسية آلية غير محقّقة.';
+
   String colorLabel(String token) {
     switch (token) {
       case 'blue':
         return isEn ? 'Blue' : 'أزرق';
       case 'green':
         return isEn ? 'Green' : 'أخضر';
+      case 'purple':
+        return isEn ? 'Purple' : 'بنفسجي';
+      case 'red':
+      case 'rose':
+        return isEn ? 'Red' : 'أحمر';
       case 'amber':
       default:
         return isEn ? 'Orange' : 'برتقالي';
+    }
+  }
+
+  String noteTagLabel(String tag) {
+    switch (tag) {
+      case 'rule':
+        return isEn ? 'Rule' : 'قاعدة';
+      case 'definition':
+        return isEn ? 'Definition' : 'تعريف';
+      case 'example':
+        return isEn ? 'Example' : 'شاهد';
+      case 'irab':
+        return isEn ? 'Iʿrāb' : 'إعراب';
+      case 'question':
+        return isEn ? 'Question' : 'إشكال';
+      default:
+        return tag;
     }
   }
 
@@ -367,8 +461,8 @@ class AppStrings {
   String get emptyHighlightsTitle =>
       isEn ? 'No highlights or notes' : 'لا توجد حواشٍ أو تظليلات';
   String get emptyHighlightsBody => isEn
-      ? 'Long-press any paragraph while reading to highlight it or add a note.'
-      : 'اضغط مطوّلاً على أي فقرة أثناء القراءة لتظليلها أو تدوين ملاحظة.';
+      ? 'Select any word or phrase while reading to highlight it, or add a standalone chapter note from the reader menu.'
+      : 'حدّد أي كلمة أو عبارة أثناء القراءة لتظليلها، أو أضف حاشية للفصل من قائمة القارئ.';
   String get loadErrorTitle => isEn ? 'Could not load' : 'تعذّر التحميل';
   String get recentlyRead => isEn ? 'Recently read' : 'سجل القراءة';
   String get resetProgressTitle =>
@@ -395,8 +489,7 @@ class AppStrings {
       isEn ? 'Show diacritics (Tashkeel)' : 'إظهار التشكيل';
   String get highlightMatnToggle =>
       isEn ? 'Distinguish Matn from Sharh' : 'تمييز المتن عن الشرح';
-  String get matnOnlyModeToggle =>
-      isEn ? 'Matn-only mode' : 'وضع المتن فقط';
+  String get matnOnlyModeToggle => isEn ? 'Matn-only mode' : 'وضع المتن فقط';
   String get arabicNumeralsToggle =>
       isEn ? 'Arabic-Indic numerals (١٢٣)' : 'الأرقام العربية الهندية';
   String get justifyTextToggle =>
@@ -427,11 +520,15 @@ class AppStrings {
   String themeSubtitle(ReadingThemeMode mode) {
     switch (mode) {
       case ReadingThemeMode.dark:
-        return isEn ? 'Default Antigravity obsidian' : 'مظهر Antigravity الافتراضي';
+        return isEn
+            ? 'Default Antigravity obsidian'
+            : 'مظهر Antigravity الافتراضي';
       case ReadingThemeMode.light:
         return isEn ? 'Crisp white with calm borders' : 'أبيض نقي بحدود هادئة';
       case ReadingThemeMode.paper:
-        return isEn ? 'Warm paper for long sessions' : 'خلفية دافئة للقراءة الطويلة';
+        return isEn
+            ? 'Warm paper for long sessions'
+            : 'خلفية دافئة للقراءة الطويلة';
       case ReadingThemeMode.oled:
         return isEn ? 'Pure black for OLED displays' : 'أسود كامل لشاشات OLED';
     }
@@ -574,7 +671,8 @@ class AppStrings {
         ];
 
   // Developers
-  String get originalDeveloper => isEn ? 'Original developer' : 'المطوّر الأصلي';
+  String get originalDeveloper =>
+      isEn ? 'Original developer' : 'المطوّر الأصلي';
   String get contributors => isEn ? 'Contributors' : 'المساهمون';
   String get devUsmanRole => isEn
       ? 'Software & app developer from Kashmir'

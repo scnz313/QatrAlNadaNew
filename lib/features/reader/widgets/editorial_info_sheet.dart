@@ -77,6 +77,7 @@ class _EditorialInfoSheet extends ConsumerWidget {
               _note(p, t.editorialSourceTitle, t.editorialSourceBody),
               _note(p, t.editorialMatnTitle, t.editorialMatnBody),
               _note(p, t.editorialFixesTitle, t.editorialFixesBody),
+              _note(p, t.englishStudySection, t.attributionLexicon),
             ],
           ),
         ],

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/design/app_colors.dart';
 import 'core/design/app_theme.dart';
 import 'core/l10n/app_strings.dart';
+import 'data/study_resources_repository.dart';
 import 'features/about/about_developers_screen.dart';
 import 'features/about/book_overview_screen.dart';
 import 'features/about/privacy_policy_screen.dart';
@@ -55,13 +56,27 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   int _selectedSplitChapter = 0;
   String? _splitHighlightQuery;
+  String? _splitTargetHighlightId;
+  int? _splitTargetParagraphIndex;
   bool _splitMatnOnly = false;
   int _splitRequestToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-warm offline glossary, lexicon, and pilot translation pack after first frame
+    // so the very first word tap or English toggle opens instantaneously.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(studyResourcesProvider);
+    });
+  }
 
   void _openReader(
     BuildContext context,
     int chapterIndex, {
     String? highlightQuery,
+    String? targetHighlightId,
+    int? targetParagraphIndex,
     bool matnOnly = false,
     bool isWide = false,
   }) {
@@ -70,6 +85,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       setState(() {
         _selectedSplitChapter = chapterIndex;
         _splitHighlightQuery = highlightQuery;
+        _splitTargetHighlightId = targetHighlightId;
+        _splitTargetParagraphIndex = targetParagraphIndex;
         _splitMatnOnly = matnOnly;
         _splitRequestToken++;
       });
@@ -83,6 +100,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         pageBuilder: (_, __, ___) => ReaderScreen(
           initialChapterIndex: chapterIndex,
           highlightQuery: highlightQuery,
+          targetHighlightId: targetHighlightId,
+          targetParagraphIndex: targetParagraphIndex,
           openInMatnOnlyMode: matnOnly,
         ),
         transitionsBuilder: (_, animation, __, child) {
@@ -130,12 +149,19 @@ class _AppShellState extends ConsumerState<AppShell> {
       context,
       LibraryScreen(
         initialTab: initialTab,
-        onOpenChapter: (idx, {highlightQuery}) {
+        onOpenChapter: (
+          idx, {
+          highlightQuery,
+          targetHighlightId,
+          targetParagraphIndex,
+        }) {
           Navigator.of(context).pop();
           _openReader(
             context,
             idx,
             highlightQuery: highlightQuery,
+            targetHighlightId: targetHighlightId,
+            targetParagraphIndex: targetParagraphIndex,
             isWide: isWide,
           );
         },
@@ -205,6 +231,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: ReaderScreen(
                   initialChapterIndex: _selectedSplitChapter,
                   highlightQuery: _splitHighlightQuery,
+                  targetHighlightId: _splitTargetHighlightId,
+                  targetParagraphIndex: _splitTargetParagraphIndex,
                   openInMatnOnlyMode: _splitMatnOnly,
                   requestToken: _splitRequestToken,
                   embedded: true,

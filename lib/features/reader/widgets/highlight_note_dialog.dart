@@ -9,14 +9,23 @@ import '../../../core/widgets/agy_primitives.dart';
 import '../../../data/models/book_models.dart';
 import '../../../state/providers.dart';
 
-Future<void> showParagraphActionSheet({
+/// Unified modal bottom sheet for:
+/// 1. Creating/editing an exact-span highlight (with optional note, color & tags).
+/// 2. Editing a legacy whole-paragraph highlight.
+/// 3. Creating/editing a standalone chapter note (with optional title, body & tags).
+Future<void> showAnnotationSheet({
   required BuildContext context,
   required BookChapter chapter,
-  required int paragraphIndex,
-  required String paragraphText,
+  required bool isStandalone,
+  String quoteText = '',
   HighlightEntry? existing,
-  required void Function(String colorToken, String? note) onSave,
-  required VoidCallback? onDelete,
+  required void Function({
+    required String colorToken,
+    String? title,
+    String? note,
+    required List<String> tags,
+  }) onSave,
+  VoidCallback? onDelete,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
@@ -27,10 +36,10 @@ Future<void> showParagraphActionSheet({
     backgroundColor: context.palette.surface,
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: _ParagraphActionSheet(
+      child: _AnnotationSheet(
         chapter: chapter,
-        paragraphIndex: paragraphIndex,
-        paragraphText: paragraphText,
+        isStandalone: isStandalone,
+        quoteText: quoteText,
         existing: existing,
         onSave: onSave,
         onDelete: onDelete,
@@ -39,41 +48,59 @@ Future<void> showParagraphActionSheet({
   );
 }
 
-class _ParagraphActionSheet extends ConsumerStatefulWidget {
+class _AnnotationSheet extends ConsumerStatefulWidget {
   final BookChapter chapter;
-  final int paragraphIndex;
-  final String paragraphText;
+  final bool isStandalone;
+  final String quoteText;
   final HighlightEntry? existing;
-  final void Function(String colorToken, String? note) onSave;
+  final void Function({
+    required String colorToken,
+    String? title,
+    String? note,
+    required List<String> tags,
+  }) onSave;
   final VoidCallback? onDelete;
 
-  const _ParagraphActionSheet({
+  const _AnnotationSheet({
     required this.chapter,
-    required this.paragraphIndex,
-    required this.paragraphText,
+    required this.isStandalone,
+    required this.quoteText,
     required this.existing,
     required this.onSave,
     required this.onDelete,
   });
 
   @override
-  ConsumerState<_ParagraphActionSheet> createState() =>
-      _ParagraphActionSheetState();
+  ConsumerState<_AnnotationSheet> createState() => _AnnotationSheetState();
 }
 
-class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
+class _AnnotationSheetState extends ConsumerState<_AnnotationSheet> {
   late String _selectedColor;
+  late final Set<String> _selectedTags;
+  late final TextEditingController _titleController;
   late final TextEditingController _noteController;
+  String? _validationError;
 
   @override
   void initState() {
     super.initState();
-    _selectedColor = widget.existing?.colorToken ?? 'amber';
+    final existingColor = widget.existing?.colorToken ?? 'amber';
+    // Normalize legacy tokens to their v2 equivalents.
+    _selectedColor = switch (existingColor) {
+      'sage' => 'green',
+      'rose' => 'red',
+      _ =>
+        kHighlightColorTokens.contains(existingColor) ? existingColor : 'amber',
+    };
+    _selectedTags = Set<String>.from(widget.existing?.tags ?? const []);
+    _titleController =
+        TextEditingController(text: widget.existing?.title ?? '');
     _noteController = TextEditingController(text: widget.existing?.note ?? '');
   }
 
   @override
   void dispose() {
+    _titleController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -82,11 +109,13 @@ class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = ref.watch(appStringsProvider);
-    final preview = widget.paragraphText.length > 120
-        ? '${widget.paragraphText.substring(0, 120)}…'
-        : widget.paragraphText;
-
-    const tokens = ['amber', 'blue', 'green'];
+    final isEdit = widget.existing != null;
+    final sheetTitle = widget.isStandalone
+        ? (isEdit ? t.editChapterNoteTitle : t.addChapterNoteTitle)
+        : (isEdit ? t.editNoteTitle : t.addHighlightTitle);
+    final displayedQuote = widget.quoteText.isNotEmpty
+        ? widget.quoteText
+        : (widget.existing?.text ?? '');
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -120,9 +149,7 @@ class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
               ),
               Expanded(
                 child: Text(
-                  widget.existing != null
-                      ? t.editNoteTitle
-                      : t.addHighlightTitle,
+                  sheetTitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
@@ -132,78 +159,128 @@ class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
                   ),
                 ),
               ),
-              AgyCircleButton(
-                icon: Icons.copy_rounded,
-                tooltip: t.copyWithCitation,
-                size: 34,
-                onPressed: () {
-                  final citation = ArabicTextUtils.formatCitation(
-                    quote: widget.paragraphText,
-                    chapterTitle: widget.chapter.title,
-                  );
-                  Clipboard.setData(ClipboardData(text: citation));
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(t.copiedWithCitation)),
-                  );
-                },
-              ),
+              if (!widget.isStandalone && displayedQuote.isNotEmpty)
+                AgyCircleButton(
+                  icon: Icons.copy_rounded,
+                  tooltip: t.copyWithCitation,
+                  size: 34,
+                  onPressed: () {
+                    final citation = ArabicTextUtils.formatCitation(
+                      quote: displayedQuote,
+                      chapterTitle: widget.chapter.title,
+                    );
+                    Clipboard.setData(ClipboardData(text: citation));
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(t.copiedWithCitation)),
+                    );
+                  },
+                )
+              else
+                const SizedBox(width: 34),
             ],
           ),
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: p.highlightColorFor(_selectedColor),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.border),
-            ),
-            child: Text(
-              preview,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              textDirection: TextDirection.rtl,
+          if (!widget.isStandalone && displayedQuote.isNotEmpty) ...[
+            Text(
+              t.selectedQuoteLabel,
               style: TextStyle(
-                fontFamily: AppTypography.classicReadingFont,
-                fontSize: 15.5,
-                color: p.ink,
-                height: 1.7,
+                fontFamily: AppTypography.uiFont,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: p.inkSubtle,
               ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 6),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 140),
+              decoration: BoxDecoration(
+                color: p.highlightColorFor(_selectedColor),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: p
+                      .highlightSwatchFor(_selectedColor)
+                      .withValues(alpha: 0.4),
+                ),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  displayedQuote,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: AppTypography.classicReadingFont,
+                    fontSize: 16,
+                    color: p.ink,
+                    height: 1.75,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (widget.isStandalone) ...[
+            TextField(
+              controller: _titleController,
+              textInputAction: TextInputAction.next,
+              style: TextStyle(
+                fontFamily: AppTypography.uiFont,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: p.ink,
+              ),
+              decoration: _inputDecoration(p, t.noteTitleHint),
+            ),
+            const SizedBox(height: 10),
+          ],
+          // 5 muted Antigravity highlight color dots
           Row(
-            children: tokens.map((token) {
+            children: kHighlightColorTokens.map((token) {
               final selected = _selectedColor == token;
               final swatch = p.highlightSwatchFor(token);
               return Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: Material(
                     color: selected ? p.surfacePressed : p.surfaceElevated,
-                    shape: StadiumBorder(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
                         color: selected ? swatch : p.border,
-                        width: selected ? 1.4 : 1,
+                        width: selected ? 1.5 : 1,
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => setState(() => _selectedColor = token),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            AgyStatusDot(color: swatch, size: 8),
-                            const SizedBox(width: 7),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: swatch,
+                                shape: BoxShape.circle,
+                                border: selected
+                                    ? Border.all(color: p.ink, width: 1.5)
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Text(
                               t.colorLabel(token),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: AppTypography.uiFont,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: p.ink,
+                                fontSize: 10.5,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: selected ? p.ink : p.inkMuted,
                               ),
                             ),
                           ],
@@ -216,29 +293,78 @@ class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
             }).toList(),
           ),
           const SizedBox(height: 14),
+          Text(
+            t.tagsLabel,
+            style: TextStyle(
+              fontFamily: AppTypography.uiFont,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: p.inkSubtle,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: kNoteTags.map((tag) {
+              final active = _selectedTags.contains(tag);
+              return Material(
+                color: active ? p.accentSoft : p.surfaceElevated,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: active ? p.accent : p.border,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      if (active) {
+                        _selectedTags.remove(tag);
+                      } else {
+                        _selectedTags.add(tag);
+                      }
+                    });
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      t.noteTagLabel(tag),
+                      style: TextStyle(
+                        fontFamily: AppTypography.uiFont,
+                        fontSize: 12,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                        color: active ? p.accent : p.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
           TextField(
             controller: _noteController,
-            maxLines: 3,
+            maxLines: 5,
             minLines: 2,
+            onChanged: (_) {
+              if (_validationError != null) {
+                setState(() => _validationError = null);
+              }
+            },
             style: TextStyle(
               fontFamily: AppTypography.uiFont,
               fontSize: 14,
               color: p.ink,
+              height: 1.5,
             ),
-            decoration: InputDecoration(
-              hintText: t.noteHint,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: p.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: p.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: p.accent),
-              ),
+            decoration: _inputDecoration(
+              p,
+              widget.isStandalone ? t.standaloneNoteHint : t.noteHint,
+              errorText: _validationError,
             ),
           ),
           const SizedBox(height: 16),
@@ -257,15 +383,50 @@ class _ParagraphActionSheetState extends ConsumerState<_ParagraphActionSheet> {
               Expanded(
                 child: FilledButton(
                   onPressed: () {
-                    widget.onSave(_selectedColor, _noteController.text);
+                    final noteText = _noteController.text.trim();
+                    if (widget.isStandalone && noteText.isEmpty) {
+                      setState(() => _validationError = t.noteRequired);
+                      return;
+                    }
+                    widget.onSave(
+                      colorToken: _selectedColor,
+                      title: widget.isStandalone ? _titleController.text : null,
+                      note: _noteController.text,
+                      tags: _selectedTags.toList()..sort(),
+                    );
                     Navigator.of(context).pop();
                   },
-                  child: Text(widget.existing != null ? t.save : t.add),
+                  child: Text(isEdit ? t.save : t.add),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(
+    AgyPalette p,
+    String hint, {
+    String? errorText,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      errorText: errorText,
+      filled: true,
+      fillColor: p.surfaceElevated,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: p.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: p.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: p.accent),
       ),
     );
   }

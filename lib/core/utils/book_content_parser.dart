@@ -17,10 +17,18 @@ class TextSegment {
   final TextSegmentKind kind;
   final String text;
 
+  /// Inclusive start offset into the canonical trimmed paragraph.
+  final int startInRaw;
+
+  /// Exclusive end offset into the canonical trimmed paragraph.
+  final int endInRaw;
+
   const TextSegment({
     required this.kind,
     required this.text,
-  });
+    this.startInRaw = 0,
+    int? endInRaw,
+  }) : endInRaw = endInRaw ?? (startInRaw + text.length);
 }
 
 /// Cleans known Shamela split-boundary artifacts and optionally breaks dense
@@ -242,12 +250,26 @@ class BookContentParser {
     if (clean.isEmpty) return const [];
 
     if (isShortQuoteOrVerse(clean)) {
-      return [TextSegment(kind: TextSegmentKind.verse, text: clean)];
+      return [
+        TextSegment(
+          kind: TextSegmentKind.verse,
+          text: clean,
+          startInRaw: 0,
+          endInRaw: clean.length,
+        ),
+      ];
     }
 
     final words = clean.split(' ');
     if (words.length < 32) {
-      return [TextSegment(kind: TextSegmentKind.prose, text: clean)];
+      return [
+        TextSegment(
+          kind: TextSegmentKind.prose,
+          text: clean,
+          startInRaw: 0,
+          endInRaw: clean.length,
+        ),
+      ];
     }
 
     final norm = words.map(_normWord).toList(growable: false);
@@ -255,11 +277,21 @@ class BookContentParser {
     final buffer = <String>[];
     var currentKind = TextSegmentKind.prose;
     var currentChars = 0;
+    var segStart = 0;
+    var cursor = 0;
     var awaitingAnswer = false;
 
     void flush() {
       if (buffer.isNotEmpty) {
-        segments.add(TextSegment(kind: currentKind, text: buffer.join(' ')));
+        final joined = buffer.join(' ');
+        segments.add(
+          TextSegment(
+            kind: currentKind,
+            text: joined,
+            startInRaw: segStart,
+            endInRaw: segStart + joined.length,
+          ),
+        );
         buffer.clear();
         currentChars = 0;
       }
@@ -324,10 +356,12 @@ class BookContentParser {
       if (nextKind != null) {
         flush();
         currentKind = nextKind;
+        segStart = cursor;
       }
 
       buffer.add(w);
       currentChars += w.length + 1;
+      cursor += w.length + 1;
     }
 
     flush();

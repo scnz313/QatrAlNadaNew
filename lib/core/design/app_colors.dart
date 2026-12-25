@@ -93,6 +93,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
   final Color dotBlue;
   final Color dotOrange;
   final Color dotGreen;
+  final Color dotPurple;
+  final Color dotRed;
   final Color matnSurface;
   final Color matnRule;
   final Color readingRuleQuestion;
@@ -100,6 +102,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
   final Color highlightAmber;
   final Color highlightBlue;
   final Color highlightGreen;
+  final Color highlightPurple;
+  final Color highlightRed;
   final Color searchMatchBg;
   final Color searchMatchInk;
   final bool isDark;
@@ -122,6 +126,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     required this.dotBlue,
     required this.dotOrange,
     required this.dotGreen,
+    required this.dotPurple,
+    required this.dotRed,
     required this.matnSurface,
     required this.matnRule,
     required this.readingRuleQuestion,
@@ -129,6 +135,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     required this.highlightAmber,
     required this.highlightBlue,
     required this.highlightGreen,
+    required this.highlightPurple,
+    required this.highlightRed,
     required this.searchMatchBg,
     required this.searchMatchInk,
     required this.isDark,
@@ -152,6 +160,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotBlue: Color(0xFF4F8FF7),
     dotOrange: Color(0xFFE07A3D),
     dotGreen: Color(0xFF22C55E),
+    dotPurple: Color(0xFFA78BFA),
+    dotRed: Color(0xFFF87171),
     matnSurface: Color(0xFF121216),
     matnRule: Color(0xFF3A3A44),
     readingRuleQuestion: Color(0x99E07A3D),
@@ -159,6 +169,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     highlightAmber: Color(0x38E09F3E),
     highlightBlue: Color(0x383B82F6),
     highlightGreen: Color(0x3622C55E),
+    highlightPurple: Color(0x36A78BFA),
+    highlightRed: Color(0x34F87171),
     searchMatchBg: Color(0x4D3B82F6),
     searchMatchInk: Color(0xFFFFFFFF),
     isDark: true,
@@ -182,6 +194,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotBlue: Color(0xFF2563EB),
     dotOrange: Color(0xFFD96B27),
     dotGreen: Color(0xFF16A34A),
+    dotPurple: Color(0xFF7C3AED),
+    dotRed: Color(0xFFDC2626),
     matnSurface: Color(0xFFF6F6F8),
     matnRule: Color(0xFFC8C8D0),
     readingRuleQuestion: Color(0xB3D96B27),
@@ -189,6 +203,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     highlightAmber: Color(0x40EAB308),
     highlightBlue: Color(0x2E2563EB),
     highlightGreen: Color(0x2E16A34A),
+    highlightPurple: Color(0x287C3AED),
+    highlightRed: Color(0x26DC2626),
     searchMatchBg: Color(0x382563EB),
     searchMatchInk: Color(0xFF0F172A),
     isDark: false,
@@ -212,6 +228,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotBlue: Color(0xFF2563EB),
     dotOrange: Color(0xFFC86426),
     dotGreen: Color(0xFF1E874B),
+    dotPurple: Color(0xFF6D28D9),
+    dotRed: Color(0xFFB91C1C),
     matnSurface: Color(0xFFF0ECE3),
     matnRule: Color(0xFFC6BDB0),
     readingRuleQuestion: Color(0xB3C86426),
@@ -219,6 +237,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     highlightAmber: Color(0x45DDA235),
     highlightBlue: Color(0x2D2563EB),
     highlightGreen: Color(0x2E1E874B),
+    highlightPurple: Color(0x296D28D9),
+    highlightRed: Color(0x26B91C1C),
     searchMatchBg: Color(0x45DDA235),
     searchMatchInk: Color(0xFF1D1A16),
     isDark: false,
@@ -242,6 +262,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     dotBlue: Color(0xFF4F8FF7),
     dotOrange: Color(0xFFE07A3D),
     dotGreen: Color(0xFF22C55E),
+    dotPurple: Color(0xFFA78BFA),
+    dotRed: Color(0xFFF87171),
     matnSurface: Color(0xFF0D0D10),
     matnRule: Color(0xFF36363E),
     readingRuleQuestion: Color(0x99E07A3D),
@@ -249,6 +271,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     highlightAmber: Color(0x38E09F3E),
     highlightBlue: Color(0x383B82F6),
     highlightGreen: Color(0x3622C55E),
+    highlightPurple: Color(0x36A78BFA),
+    highlightRed: Color(0x34F87171),
     searchMatchBg: Color(0x4D3B82F6),
     searchMatchInk: Color(0xFFFFFFFF),
     isDark: true,
@@ -267,15 +291,20 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     }
   }
 
-  /// Maps persisted highlight tokens ('amber' | 'sage' | 'rose' | new tokens) cleanly.
+  /// Maps persisted highlight tokens ('amber' | 'blue' | 'green' | 'purple' | 'red'
+  /// plus legacy 'sage' | 'rose') cleanly.
   Color highlightColorFor(String token) {
     switch (token) {
       case 'sage':
       case 'green':
         return highlightGreen;
       case 'blue':
-      case 'rose':
         return highlightBlue;
+      case 'purple':
+        return highlightPurple;
+      case 'rose':
+      case 'red':
+        return highlightRed;
       case 'amber':
       default:
         return highlightAmber;
@@ -288,8 +317,12 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       case 'green':
         return dotGreen;
       case 'blue':
-      case 'rose':
         return dotBlue;
+      case 'purple':
+        return dotPurple;
+      case 'rose':
+      case 'red':
+        return dotRed;
       case 'amber':
       default:
         return dotOrange;
@@ -315,6 +348,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     Color? dotBlue,
     Color? dotOrange,
     Color? dotGreen,
+    Color? dotPurple,
+    Color? dotRed,
     Color? matnSurface,
     Color? matnRule,
     Color? readingRuleQuestion,
@@ -322,6 +357,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
     Color? highlightAmber,
     Color? highlightBlue,
     Color? highlightGreen,
+    Color? highlightPurple,
+    Color? highlightRed,
     Color? searchMatchBg,
     Color? searchMatchInk,
     bool? isDark,
@@ -344,6 +381,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       dotBlue: dotBlue ?? this.dotBlue,
       dotOrange: dotOrange ?? this.dotOrange,
       dotGreen: dotGreen ?? this.dotGreen,
+      dotPurple: dotPurple ?? this.dotPurple,
+      dotRed: dotRed ?? this.dotRed,
       matnSurface: matnSurface ?? this.matnSurface,
       matnRule: matnRule ?? this.matnRule,
       readingRuleQuestion: readingRuleQuestion ?? this.readingRuleQuestion,
@@ -351,6 +390,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       highlightAmber: highlightAmber ?? this.highlightAmber,
       highlightBlue: highlightBlue ?? this.highlightBlue,
       highlightGreen: highlightGreen ?? this.highlightGreen,
+      highlightPurple: highlightPurple ?? this.highlightPurple,
+      highlightRed: highlightRed ?? this.highlightRed,
       searchMatchBg: searchMatchBg ?? this.searchMatchBg,
       searchMatchInk: searchMatchInk ?? this.searchMatchInk,
       isDark: isDark ?? this.isDark,
@@ -378,6 +419,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       dotBlue: Color.lerp(dotBlue, other.dotBlue, t)!,
       dotOrange: Color.lerp(dotOrange, other.dotOrange, t)!,
       dotGreen: Color.lerp(dotGreen, other.dotGreen, t)!,
+      dotPurple: Color.lerp(dotPurple, other.dotPurple, t)!,
+      dotRed: Color.lerp(dotRed, other.dotRed, t)!,
       matnSurface: Color.lerp(matnSurface, other.matnSurface, t)!,
       matnRule: Color.lerp(matnRule, other.matnRule, t)!,
       readingRuleQuestion:
@@ -387,6 +430,8 @@ class AgyPalette extends ThemeExtension<AgyPalette> {
       highlightAmber: Color.lerp(highlightAmber, other.highlightAmber, t)!,
       highlightBlue: Color.lerp(highlightBlue, other.highlightBlue, t)!,
       highlightGreen: Color.lerp(highlightGreen, other.highlightGreen, t)!,
+      highlightPurple: Color.lerp(highlightPurple, other.highlightPurple, t)!,
+      highlightRed: Color.lerp(highlightRed, other.highlightRed, t)!,
       searchMatchBg: Color.lerp(searchMatchBg, other.searchMatchBg, t)!,
       searchMatchInk: Color.lerp(searchMatchInk, other.searchMatchInk, t)!,
       isDark: t < 0.5 ? isDark : other.isDark,

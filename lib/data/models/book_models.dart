@@ -121,39 +121,101 @@ class BookmarkEntry {
       );
 }
 
+const List<String> kHighlightColorTokens = [
+  'amber',
+  'blue',
+  'green',
+  'purple',
+  'red',
+];
+
+const List<String> kNoteTags = [
+  'rule',
+  'definition',
+  'example',
+  'irab',
+  'question',
+];
+
 @immutable
 class HighlightEntry {
   final String id;
   final int chapterIndex;
+
+  /// Canonical paragraph index in `chapter.paragraphs`, or `-1` for standalone chapter notes.
   final int paragraphIndex;
+
+  /// Inclusive start offset into the canonical raw paragraph (`null` for legacy whole-paragraph entries or standalone notes).
+  final int? startOffset;
+
+  /// Exclusive end offset into the canonical raw paragraph.
+  final int? endOffset;
   final String text;
-  final String colorToken; // 'amber' | 'sage' | 'rose'
+  final String colorToken; // 'amber' | 'blue' | 'green' | 'purple' | 'red'
+  final String? title;
   final String? note;
+  final List<String> tags;
+  final bool isStandalone;
   final DateTime createdAt;
+  final DateTime? updatedAt;
 
   const HighlightEntry({
     required this.id,
     required this.chapterIndex,
     required this.paragraphIndex,
+    this.startOffset,
+    this.endOffset,
     required this.text,
     required this.colorToken,
+    this.title,
     this.note,
+    this.tags = const [],
+    this.isStandalone = false,
     required this.createdAt,
+    this.updatedAt,
   });
 
+  bool get hasSpan =>
+      !isStandalone &&
+      startOffset != null &&
+      endOffset != null &&
+      endOffset! > startOffset! &&
+      paragraphIndex >= 0;
+
+  bool get hasNote => note != null && note!.trim().isNotEmpty;
+
+  bool get isLegacyFullParagraph =>
+      !isStandalone && startOffset == null && paragraphIndex >= 0;
+
   HighlightEntry copyWith({
+    int? paragraphIndex,
+    int? startOffset,
+    int? endOffset,
+    bool clearSpan = false,
+    String? text,
     String? colorToken,
+    String? title,
+    bool clearTitle = false,
     String? note,
     bool clearNote = false,
+    List<String>? tags,
+    bool? isStandalone,
+    DateTime? updatedAt,
   }) {
     return HighlightEntry(
       id: id,
       chapterIndex: chapterIndex,
-      paragraphIndex: paragraphIndex,
-      text: text,
+      paragraphIndex: paragraphIndex ?? this.paragraphIndex,
+      startOffset: clearSpan ? null : (startOffset ?? this.startOffset),
+      endOffset: clearSpan ? null : (endOffset ?? this.endOffset),
+      text: text ?? this.text,
       colorToken: colorToken ?? this.colorToken,
+      title: clearTitle ? null : (title ?? this.title),
       note: clearNote ? null : (note ?? this.note),
+      tags: tags ?? this.tags,
+      isStandalone: isStandalone ?? this.isStandalone,
       createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -161,22 +223,42 @@ class HighlightEntry {
         'id': id,
         'chapterIndex': chapterIndex,
         'paragraphIndex': paragraphIndex,
+        if (startOffset != null) 'startOffset': startOffset,
+        if (endOffset != null) 'endOffset': endOffset,
         'text': text,
         'colorToken': colorToken,
+        if (title != null && title!.isNotEmpty) 'title': title,
         'note': note,
+        if (tags.isNotEmpty) 'tags': tags,
+        if (isStandalone) 'isStandalone': true,
         'createdAt': createdAt.toIso8601String(),
+        if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
       };
 
-  factory HighlightEntry.fromJson(Map<String, dynamic> json) => HighlightEntry(
-        id: json['id'] as String? ?? '${DateTime.now().microsecondsSinceEpoch}',
-        chapterIndex: json['chapterIndex'] as int? ?? 0,
-        paragraphIndex: json['paragraphIndex'] as int? ?? 0,
-        text: json['text'] as String? ?? '',
-        colorToken: json['colorToken'] as String? ?? 'amber',
-        note: json['note'] as String?,
-        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-            DateTime.now(),
-      );
+  factory HighlightEntry.fromJson(Map<String, dynamic> json) {
+    final rawTags = json['tags'];
+    final tags = rawTags is List
+        ? rawTags.whereType<String>().where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    final pIdx = json['paragraphIndex'] as int? ?? 0;
+    final standalone = json['isStandalone'] as bool? ?? (pIdx < 0);
+    return HighlightEntry(
+      id: json['id'] as String? ?? '${DateTime.now().microsecondsSinceEpoch}',
+      chapterIndex: json['chapterIndex'] as int? ?? 0,
+      paragraphIndex: pIdx,
+      startOffset: json['startOffset'] as int?,
+      endOffset: json['endOffset'] as int?,
+      text: json['text'] as String? ?? '',
+      colorToken: json['colorToken'] as String? ?? 'amber',
+      title: json['title'] as String?,
+      note: json['note'] as String?,
+      tags: tags,
+      isStandalone: standalone,
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
+    );
+  }
 }
 
 @immutable
@@ -206,6 +288,28 @@ class ReadingHistoryEntry {
       );
 }
 
+/// Optional English study display mode inside the Reader.
+enum EnglishReadingMode {
+  arabicOnly('ar'),
+  parallel('parallel'),
+  wordByWord('wbw');
+
+  final String id;
+  const EnglishReadingMode(this.id);
+
+  static EnglishReadingMode fromId(String? id) {
+    switch (id) {
+      case 'parallel':
+        return EnglishReadingMode.parallel;
+      case 'wbw':
+        return EnglishReadingMode.wordByWord;
+      case 'ar':
+      default:
+        return EnglishReadingMode.arabicOnly;
+    }
+  }
+}
+
 /// Persisted reading & visual preferences.
 @immutable
 class ReaderSettings {
@@ -226,6 +330,8 @@ class ReaderSettings {
   final bool tapEdgesToTurn;
   final bool keepScreenAwake;
   final double readingBrightness; // 0.60..1.0
+  final EnglishReadingMode englishReadingMode;
+  final bool tapWordLookup;
 
   const ReaderSettings({
     this.themeMode = ReadingThemeMode.dark,
@@ -245,6 +351,8 @@ class ReaderSettings {
     this.tapEdgesToTurn = true,
     this.keepScreenAwake = false,
     this.readingBrightness = 1.0,
+    this.englishReadingMode = EnglishReadingMode.arabicOnly,
+    this.tapWordLookup = true,
   });
 
   ReaderSettings copyWith({
@@ -265,6 +373,8 @@ class ReaderSettings {
     bool? tapEdgesToTurn,
     bool? keepScreenAwake,
     double? readingBrightness,
+    EnglishReadingMode? englishReadingMode,
+    bool? tapWordLookup,
   }) {
     return ReaderSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -284,6 +394,8 @@ class ReaderSettings {
       tapEdgesToTurn: tapEdgesToTurn ?? this.tapEdgesToTurn,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       readingBrightness: readingBrightness ?? this.readingBrightness,
+      englishReadingMode: englishReadingMode ?? this.englishReadingMode,
+      tapWordLookup: tapWordLookup ?? this.tapWordLookup,
     );
   }
 
@@ -305,6 +417,8 @@ class ReaderSettings {
         'tapEdgesToTurn': tapEdgesToTurn,
         'keepScreenAwake': keepScreenAwake,
         'readingBrightness': readingBrightness,
+        'englishReadingMode': englishReadingMode.id,
+        'tapWordLookup': tapWordLookup,
       };
 
   factory ReaderSettings.fromJson(Map<String, dynamic> json) {
@@ -329,8 +443,12 @@ class ReaderSettings {
       focusRulerMode: json['focusRulerMode'] as bool? ?? false,
       tapEdgesToTurn: json['tapEdgesToTurn'] as bool? ?? true,
       keepScreenAwake: json['keepScreenAwake'] as bool? ?? false,
-      readingBrightness: ((json['readingBrightness'] as num?)?.toDouble() ?? 1.0)
-          .clamp(0.60, 1.0),
+      readingBrightness:
+          ((json['readingBrightness'] as num?)?.toDouble() ?? 1.0)
+              .clamp(0.60, 1.0),
+      englishReadingMode:
+          EnglishReadingMode.fromId(json['englishReadingMode'] as String?),
+      tapWordLookup: json['tapWordLookup'] as bool? ?? true,
     );
   }
 }
@@ -386,7 +504,8 @@ class ReadingProgressState {
           (json['lastChapterFraction'] as num?)?.toDouble() ?? 0.0,
       completedChapters: completedRaw.whereType<int>().toSet(),
       chapterOffsets: offsetsRaw.map(
-        (k, v) => MapEntry(int.tryParse('$k') ?? 0, (v as num?)?.toDouble() ?? 0.0),
+        (k, v) =>
+            MapEntry(int.tryParse('$k') ?? 0, (v as num?)?.toDouble() ?? 0.0),
       ),
     );
   }

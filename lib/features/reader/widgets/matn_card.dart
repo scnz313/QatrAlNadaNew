@@ -3,18 +3,21 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
 
-/// Restrained Antigravity-style callout block distinguishing Ibn Hishām's original *Matn*.
-/// The Arabic prose and its right-edge accent rule always remain RTL even in English UI mode.
+/// Quiet editorial distinction for Ibn Hishām's original *Matn* with no loud
+/// vertical accent bars or nested card borders.
+/// The Arabic prose always remains RTL even in English UI mode.
 class MatnCard extends StatelessWidget {
   final List<Widget> children;
   final bool highlighted;
   final String label;
+  final TextDirection? labelDirection;
 
   const MatnCard({
     super.key,
     required this.children,
     required this.highlighted,
     this.label = 'المتن',
+    this.labelDirection,
   });
 
   @override
@@ -30,53 +33,42 @@ class MatnCard extends StatelessWidget {
       );
     }
 
-    final radius = BorderRadius.circular(12);
+    final labelWidget = Text(
+      label,
+      style: TextStyle(
+        fontFamily: AppTypography.uiFont,
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: p.inkSubtle,
+      ),
+    );
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Container(
-          decoration: BoxDecoration(
-            color: p.matnSurface,
-            borderRadius: radius,
-            border: Border.all(color: p.border, width: 0.8),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: 2.5,
-                child: ColoredBox(color: p.accent),
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        decoration: BoxDecoration(
+          color: p.matnSurface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            labelDirection != null
+                ? Directionality(
+                    textDirection: labelDirection!,
+                    child: labelWidget,
+                  )
+                : labelWidget,
+            const SizedBox(height: 10),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: p.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: children,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

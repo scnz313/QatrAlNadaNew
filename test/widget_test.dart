@@ -13,6 +13,7 @@ import 'package:qatar_al_nada/data/book_repository.dart';
 import 'package:qatar_al_nada/data/local_storage_service.dart';
 import 'package:qatar_al_nada/data/models/book_models.dart';
 import 'package:qatar_al_nada/data/study_resources_repository.dart';
+import 'package:qatar_al_nada/features/reader/widgets/english_study_widgets.dart';
 import 'package:qatar_al_nada/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -572,33 +573,49 @@ void main() {
       await tester.tap(find.text('تعريف الكلمة وأقسامها').first);
       await tester.pumpAndSettle();
 
-      // Switch to Parallel EN via quick display settings
-      await tester.tap(find.byTooltip('إعدادات العرض'));
+      // Test direct on-page EN header toggle (no need to visit settings!)
+      await tester.tap(find.byTooltip('إظهار/إخفاء الترجمة الإنجليزية'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('ترجمة أسفل النص'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('ترجمة أسفل النص'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('مسودة ترجمة آلية'), findsOneWidget);
+      expect(find.text('مسودة آلية'), findsOneWidget);
+      expect(find.text('موازية'), findsOneWidget);
+      expect(find.text('كلمة بكلمة'), findsOneWidget);
       expect(find.textContaining('qawl mufrad'), findsOneWidget);
+      expect(find.textContaining('[Matn:]'), findsNothing);
 
-      // Switch to Word by word mode and tap a glossary word tile
-      await tester.tap(find.byTooltip('إعدادات العرض'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('كلمة بكلمة'));
-      await tester.pumpAndSettle();
+      // Switch to Word by word mode directly via the inline bar and tap a glossary word
       await tester.tap(find.text('كلمة بكلمة'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
-      expect(find.text('the-word'), findsWidgets);
+      expect(find.text('the word'), findsWidgets);
 
       await tester.tap(find.text('الْكَلِمَة').first);
       await tester.pumpAndSettle();
       expect(find.text('مصطلح نحوي'), findsOneWidget);
       expect(find.textContaining('al-kalimah'), findsOneWidget);
+
+      // Close lookup sheet and hide translation directly via the inline bar × icon
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('إخفاء'));
+      await tester.pumpAndSettle();
+      expect(find.text('مسودة آلية'), findsNothing);
+    });
+
+    test(
+        'parseEnglishPieces strips raw markers and formatWordGloss preserves Arabic al-',
+        () {
+      final pieces = parseEnglishPieces(
+        'Intro text. [Note: source typo.] [Matn:] As for the noun.',
+      );
+      expect(pieces, hasLength(3));
+      expect(pieces[0].kind, EnglishPieceKind.prose);
+      expect(pieces[1].kind, EnglishPieceKind.note);
+      expect(pieces[1].text, equals('source typo.'));
+      expect(pieces[2].kind, EnglishPieceKind.matn);
+      expect(pieces[2].text, equals('As for the noun.'));
+
+      expect(formatWordGloss('in-the-name-of'), equals('in the name of'));
+      expect(formatWordGloss('and-al-ʿUqaylī'), equals('and al-ʿUqaylī'));
+      expect(formatWordGloss('[Matn]'), equals('Matn'));
     });
   });
 }

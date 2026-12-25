@@ -133,7 +133,6 @@ class BookContentParser {
 
   static const Set<String> _singleStartNotes = {
     'تنبيه',
-    'فائده',
     'خاتمه',
     'والحاصل',
   };

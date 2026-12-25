@@ -360,6 +360,19 @@ class AppStrings {
   String get pilotCoverageNote => isEn
       ? 'Translation pilot covers Chapters 1–5 completely (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
       : 'تشمل مسودة الترجمة التجريبية الفصول ١–٥ بالكامل (موازية وكلمة بكلمة). انقر أي كلمة في أي فصل للمعجم الفوري.';
+  String get toggleTranslationTooltip =>
+      isEn ? 'Toggle English translation' : 'إظهار/إخفاء الترجمة الإنجليزية';
+  String get parallelShort => isEn ? 'Parallel' : 'موازية';
+  String get wordByWordShort => isEn ? 'Word by word' : 'كلمة بكلمة';
+  String get aiDraftShort => isEn ? 'AI draft' : 'مسودة آلية';
+  String get hideTranslationShort => isEn ? 'Hide' : 'إخفاء';
+  String get showFullTranslation =>
+      isEn ? 'Show full translation' : 'عرض الترجمة الكاملة';
+  String get hideFullTranslation =>
+      isEn ? 'Hide full translation' : 'إخفاء الترجمة الكاملة';
+  String get pilotShortNotice => isEn
+      ? 'English text covers Ch. 1–5 so far · tap any word for dictionary.'
+      : 'الترجمة متوفرة حالياً للفصول ١–٥ · انقر أي كلمة للمعجم.';
   String get dictionaryTitle =>
       isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
   String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';

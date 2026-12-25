@@ -80,6 +80,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   int _totalMatchCount = 0;
   int _matchJumpToken = 0;
   bool _lastKeepAwake = false;
+  EnglishReadingMode _lastEnglishMode = EnglishReadingMode.parallel;
 
   @override
   void initState() {
@@ -308,6 +309,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         if (mounted) _syncWakeLock(settings.keepScreenAwake);
       });
     }
+    if (settings.englishReadingMode != EnglishReadingMode.arabicOnly) {
+      _lastEnglishMode = settings.englishReadingMode;
+    }
 
     final dimmerAlpha = (1.0 - settings.readingBrightness).clamp(0.0, 0.45);
 
@@ -431,7 +435,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       ),
                     ),
 
-                  // Whisper-thin top progress line (stays visible even in Focus/Zen mode)
+                  // Whisper-thin monochrome top progress hairline (stays visible in Focus/Zen mode)
                   Positioned(
                     top: 0,
                     left: 0,
@@ -440,11 +444,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       bottom: false,
                       child: LinearProgressIndicator(
                         value: _chapterFraction.clamp(0.0, 1.0),
-                        minHeight: _zenMode ? 1.5 : 2,
+                        minHeight: 1.5,
                         backgroundColor: Colors.transparent,
-                        color: _zenMode
-                            ? p.accent.withValues(alpha: 0.6)
-                            : p.accent,
+                        color: p.inkMuted.withValues(
+                          alpha: _zenMode ? 0.30 : 0.45,
+                        ),
                       ),
                     ),
                   ),
@@ -612,11 +616,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     required bool isBookmarked,
     required bool isCompleted,
   }) {
+    final isEnActive =
+        settings.englishReadingMode != EnglishReadingMode.arabicOnly;
     return Container(
       decoration: BoxDecoration(
         color: p.canvas,
         border: Border(
-          bottom: BorderSide(color: p.divider, width: 0.75),
+          bottom: BorderSide(color: p.divider, width: 0.6),
         ),
       ),
       child: SafeArea(
@@ -635,7 +641,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     Navigator.of(context).pop();
                   },
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
               ],
               Expanded(
                 child: Text(
@@ -648,13 +654,63 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       : TextAlign.right,
                   style: TextStyle(
                     fontFamily: AppTypography.uiFont,
-                    fontSize: 15.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: p.ink,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
+              Semantics(
+                button: true,
+                toggled: isEnActive,
+                label: t.toggleTranslationTooltip,
+                child: Tooltip(
+                  message: t.toggleTranslationTooltip,
+                  child: Material(
+                    color: isEnActive ? p.ink : p.surfaceElevated,
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                        color: isEnActive ? p.ink : p.border,
+                        width: 0.9,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        final notifier =
+                            ref.read(readerSettingsProvider.notifier);
+                        if (isEnActive) {
+                          notifier.setEnglishReadingMode(
+                            EnglishReadingMode.arabicOnly,
+                          );
+                        } else {
+                          notifier.setEnglishReadingMode(_lastEnglishMode);
+                        }
+                      },
+                      child: SizedBox(
+                        height: 36,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          child: Center(
+                            child: Text(
+                              'EN',
+                              style: TextStyle(
+                                fontFamily: AppTypography.uiFont,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.3,
+                                color: isEnActive ? p.canvas : p.inkMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               PopupMenuButton<String>(
                 tooltip: t.options,
                 onSelected: (action) => _handleMenuAction(
@@ -687,6 +743,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                   PopupMenuItem(
+                    value: 'translation',
+                    child: _menuRow(
+                      p,
+                      Icons.translate_rounded,
+                      isEnActive ? t.hideTranslationShort : t.englishParallel,
+                      color: isEnActive ? p.ink : p.inkMuted,
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: 'add_note',
                     child: _menuRow(
                       p,
@@ -713,7 +778,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           ? Icons.check_circle_rounded
                           : Icons.check_circle_outline_rounded,
                       isCompleted ? t.unmarkCompleted : t.markCompleted,
-                      color: isCompleted ? p.dotGreen : p.ink,
+                      color: isCompleted ? p.ink : p.inkMuted,
                     ),
                   ),
                   const PopupMenuDivider(),
@@ -788,19 +853,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(maxWidth: 400),
           child: Container(
-            height: 48,
+            height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
               color: p.surfaceElevated,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: p.border, width: 1),
+              border: Border.all(color: p.border, width: 0.75),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: p.isDark ? 0.45 : 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: p.isDark ? 0.40 : 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -812,8 +877,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       safeIdx > 0 ? () => _jumpToChapter(safeIdx - 1) : null,
                   icon: Icon(
                     Icons.arrow_back_rounded,
-                    size: 18,
-                    color: safeIdx > 0 ? p.ink : p.inkSubtle,
+                    size: 17,
+                    color: safeIdx > 0 ? p.inkMuted : p.inkSubtle,
                   ),
                 ),
                 Expanded(
@@ -826,16 +891,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           AgyStatusDot(
-                            color: isCompleted ? p.dotGreen : p.accent,
-                            size: 6,
+                            color: isCompleted ? p.ink : p.inkSubtle,
+                            size: 5,
                           ),
                           const SizedBox(width: 7),
                           Text(
                             '${ArabicTextUtils.formatNumber(chapter.id, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(chapterCount, useArabicIndic: useAr)}',
                             style: TextStyle(
                               fontFamily: AppTypography.uiFont,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
                               color: p.ink,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -850,8 +915,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             ),
                             style: TextStyle(
                               fontFamily: AppTypography.uiFont,
-                              fontSize: 12,
-                              color: p.inkMuted,
+                              fontSize: 11.5,
+                              color: p.inkSubtle,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -867,8 +932,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onPressed: () => showReaderSettingsSheet(context),
                   icon: Icon(
                     Icons.text_fields_rounded,
-                    size: 18,
-                    color: p.ink,
+                    size: 17,
+                    color: p.inkMuted,
                   ),
                 ),
                 IconButton(
@@ -878,8 +943,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       : null,
                   icon: Icon(
                     Icons.arrow_forward_rounded,
-                    size: 18,
-                    color: safeIdx < chapterCount - 1 ? p.ink : p.inkSubtle,
+                    size: 17,
+                    color:
+                        safeIdx < chapterCount - 1 ? p.inkMuted : p.inkSubtle,
                   ),
                 ),
               ],
@@ -930,6 +996,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         break;
       case 'zen':
         _setZenMode(true);
+        break;
+      case 'translation':
+        final current = ref.read(readerSettingsProvider).englishReadingMode;
+        ref.read(readerSettingsProvider.notifier).setEnglishReadingMode(
+              current == EnglishReadingMode.arabicOnly
+                  ? _lastEnglishMode
+                  : EnglishReadingMode.arabicOnly,
+            );
         break;
       case 'add_note':
         showAnnotationSheet(
@@ -1770,13 +1844,41 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      Divider(color: p.divider, height: 1),
-                      const SizedBox(height: 18),
+                      Divider(color: p.divider, height: 1, thickness: 0.6),
+                      const SizedBox(height: 16),
                       if (showEnglish)
                         SelectionContainer.disabled(
-                          child: chapterHasPilotTranslation
-                              ? EnglishDraftBanner(strings: t)
-                              : PilotCoverageNotice(strings: t),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              InlineTranslationBar(
+                                mode: s.englishReadingMode,
+                                strings: t,
+                                onModeChanged: (mode) => ref
+                                    .read(readerSettingsProvider.notifier)
+                                    .setEnglishReadingMode(mode),
+                                onDraftInfoTap: () {
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          '${t.aiDraftBadge}\n${t.pilotCoverageNote}',
+                                        ),
+                                        duration: const Duration(seconds: 4),
+                                      ),
+                                    );
+                                },
+                                onClose: () => ref
+                                    .read(readerSettingsProvider.notifier)
+                                    .setEnglishReadingMode(
+                                      EnglishReadingMode.arabicOnly,
+                                    ),
+                              ),
+                              if (!chapterHasPilotTranslation)
+                                PilotCoverageNotice(strings: t),
+                            ],
+                          ),
                         ),
                       if (standaloneNotes.isNotEmpty)
                         SelectionContainer.disabled(
@@ -1844,6 +1946,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                         MatnCard(
                           highlighted: s.highlightMatn,
                           label: t.matnLabel,
+                          labelDirection: t.lang.textDirection,
                           children: [
                             for (final item in renderedMatn)
                               _buildBlock(
@@ -2140,11 +2243,10 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
             translation != null &&
             translation.wordGlosses.isNotEmpty;
 
-    final hasRule = !isMatn &&
-        (kind == TextSegmentKind.question ||
-            kind == TextSegmentKind.answer ||
-            kind == TextSegmentKind.citation ||
-            kind == TextSegmentKind.verse);
+    final isQuestionOrAnswer = !isMatn &&
+        (kind == TextSegmentKind.question || kind == TextSegmentKind.answer);
+    final isCitationOrVerse = !isMatn &&
+        (kind == TextSegmentKind.citation || kind == TextSegmentKind.verse);
     final isNote = !isMatn && kind == TextSegmentKind.note;
     final isHeading = !isMatn && kind == TextSegmentKind.heading;
     final isVerseLike = !isMatn && kind == TextSegmentKind.verse;
@@ -2169,11 +2271,13 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       textWidget = SelectionContainer.disabled(
         child: WordByWordInterlinearView(
           pairs: translation.wordGlosses,
+          smoothEnglish: translation.english,
           fontFamily: s.fontFamily,
           fontSize: s.fontSize,
           showTashkeel: s.showTashkeel,
           isMatn: isMatn,
           resources: studyResources,
+          strings: strings,
           onTapWord: (word) => _openWordLookup(
             word: word,
             resources: studyResources,
@@ -2214,24 +2318,19 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
     }
 
     String? cueLabel;
-    Color? ruleColor;
     if (!isMatn && !useWbwForParagraph) {
       switch (kind) {
         case TextSegmentKind.question:
           cueLabel = strings.questionCueLabel;
-          ruleColor = p.readingRuleQuestion;
           break;
         case TextSegmentKind.answer:
           cueLabel = strings.answerCueLabel;
-          ruleColor = p.readingRuleAnswer;
           break;
         case TextSegmentKind.note:
           cueLabel = strings.noteCueLabel;
           break;
         case TextSegmentKind.citation:
         case TextSegmentKind.verse:
-          ruleColor = p.matnRule;
-          break;
         case TextSegmentKind.prose:
         case TextSegmentKind.heading:
           break;
@@ -2258,8 +2357,8 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                 style: TextStyle(
                   fontFamily: AppTypography.uiFont,
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: ruleColor ?? p.inkSubtle,
+                  fontWeight: FontWeight.w500,
+                  color: p.inkSubtle,
                 ),
               ),
             ),
@@ -2274,7 +2373,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isFlashing
-              ? p.accent.withValues(alpha: 0.30)
+              ? p.accent.withValues(alpha: 0.24)
               : p.highlightColorFor(legacyHighlight.colorToken),
           borderRadius: BorderRadius.circular(10),
         ),
@@ -2282,32 +2381,22 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
       );
     } else if (!useWbwForParagraph && isNote) {
       content = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: p.surface,
+          color: p.surface.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: p.border, width: 0.75),
         ),
         child: content,
       );
-    } else if (!useWbwForParagraph && hasRule && ruleColor != null) {
-      content = ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Stack(
-          children: [
-            Positioned(
-              top: 3,
-              bottom: 3,
-              right: 0,
-              width: 2,
-              child: ColoredBox(color: ruleColor),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 2, 14, 2),
-              child: content,
-            ),
-          ],
-        ),
+    } else if (!useWbwForParagraph && isQuestionOrAnswer) {
+      content = Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: content,
+      );
+    } else if (!useWbwForParagraph && isCitationOrVerse) {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: content,
       );
     }
 
@@ -2339,6 +2428,7 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                     child: ParallelEnglishBlock(
                       englishText: translation.english,
                       isMatn: isMatn,
+                      matnLabel: strings.matnLabel,
                     ),
                   ),
                 if (uniqueNotes.isNotEmpty)
@@ -2356,8 +2446,10 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                                   color: p.surfaceElevated,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    side:
-                                        BorderSide(color: p.border, width: 0.8),
+                                    side: BorderSide(
+                                      color: p.divider,
+                                      width: 0.6,
+                                    ),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(

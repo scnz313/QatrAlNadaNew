@@ -123,7 +123,7 @@ class ParagraphTranslation {
 /// Loads & queries all offline English study resources (zero network calls):
 /// 1. `assets/nahw_glossary.json` — curated classical grammar terminology.
 /// 2. `assets/lexicon_ar_en.json` — Kaikki.org Wiktionary Arabic→English (CC BY-SA 4.0).
-/// 3. `assets/translations/en_pilot.json` — AI-assisted draft pilot (Ch. 1–5 + Matn).
+/// 3. `assets/translations/en_pilot.json` — AI-assisted draft (Ch. 1–5 complete + all 60 Matn passages).
 class StudyResources {
   final Map<String, NahwGlossaryEntry> glossary;
   final Map<String, List<LexiconEntry>> lexicon;

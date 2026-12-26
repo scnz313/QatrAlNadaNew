@@ -9,23 +9,41 @@ there is zero misalignment with Ibn Hisham's canonical Arabic text.
 """
 import json
 import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from matn_en_data import REMAINING_MATN_ENTRIES
 
 with open('assets/data.json', encoding='utf-8') as f:
     DATA = json.load(f)
 
+_PREFIX_FIXES = {47: 'ه', 52: 'و', 72: 'ا'}
+
 
 def paras_of(ch_idx: int) -> list[str]:
-    raw = DATA[ch_idx]['content'].replace('\t', ' ').strip()
-    return [line.strip() for line in raw.split('\n') if line.strip()]
+    ch_id = DATA[ch_idx].get('id', ch_idx + 1)
+    raw = DATA[ch_idx]['content'].replace('\t', ' ')
+    raw = re.sub(r' {2,}', ' ', raw).strip()
+    paras = [line.strip() for line in raw.split('\n') if line.strip()]
+    if ch_id in _PREFIX_FIXES and paras:
+        first = paras[0]
+        if ch_id == 47 and first.startswith('\u064Eذَا'):
+            paras[0] = _PREFIX_FIXES[ch_id] + first
+        elif ch_id == 52 and first.startswith('\u064Eالْمَفْعُول'):
+            paras[0] = _PREFIX_FIXES[ch_id] + first
+        elif ch_id == 72 and first.startswith('لنَّعْت'):
+            paras[0] = _PREFIX_FIXES[ch_id] + first
+    return paras
 
 
 def pair(ch_idx: int, p_idx: int, en: str, gloss_str: str) -> dict:
-    tokens = paras_of(ch_idx)[p_idx].split()
+    tokens = paras_of(ch_idx)[p_idx].split(' ')
     glosses = [g.strip() for g in gloss_str.split('|') if g.strip()]
     if len(tokens) != len(glosses):
         raise ValueError(
-            f'CH{ch_idx}_P{p_idx} length mismatch: {len(tokens)} tokens vs {len(glosses)} glosses\n'
-            f'Tokens tail: {tokens[-5:]}\nGlosses tail: {glosses[-5:]}'
+            f'CH{ch_idx + 1}_P{p_idx} length mismatch: {len(tokens)} tokens vs {len(glosses)} glosses\n'
+            f'Tokens: {tokens}\nGlosses: {glosses}'
         )
     return {
         'en': en,
@@ -127,13 +145,34 @@ def main():
         },
     }
 
+    # Merge all 58 remaining verified Matn paragraphs (Ch. 6–90).
+    for ch_id, p_idx, en_text, gloss_str in REMAINING_MATN_ENTRIES:
+        ch_idx = ch_id - 1
+        ch_key = str(ch_idx)
+        chapters.setdefault(ch_key, {})[str(p_idx)] = pair(
+            ch_idx, p_idx, en_text, gloss_str
+        )
+
+    chapters = dict(sorted(chapters.items(), key=lambda kv: int(kv[0])))
+    matn_chapters_included = sorted({int(k) + 1 for k in chapters.keys()})
+
     os.makedirs('assets/translations', exist_ok=True)
+    total_paras = sum(len(ch) for ch in chapters.values())
+    total_wbw = sum(
+        len(p['wbw'])
+        for ch in chapters.values()
+        for p in ch.values()
+    )
     payload = {
         'meta': {
             'status': 'ai_draft_unreviewed',
-            'scope': 'Chapters 1–5 (complete Arabic + parallel English + 1:1 word-by-word glosses)',
+            'scope': 'Chapters 1–5 complete (Matn + Sharh) and all 60 verified Matn passages across Chapters 6–90 (parallel English + 1:1 word-by-word glosses)',
             'disclaimer': 'AI-assisted study translation — not scholar-reviewed. Verify key rulings against a printed edition and teacher.',
-            'chaptersIncluded': [1, 2, 3, 4, 5],
+            'matnComplete': True,
+            'fullCommentaryChapters': [1, 2, 3, 4, 5],
+            'chaptersIncluded': matn_chapters_included,
+            'paragraphCount': total_paras,
+            'wordCount': total_wbw,
         },
         'chapters': chapters,
     }
@@ -141,13 +180,11 @@ def main():
     with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
-    total_wbw = sum(
-        len(p['wbw'])
-        for ch in chapters.values()
-        for p in ch.values()
-    )
     size_kb = os.path.getsize(out_path) / 1024
-    print(f'Wrote {out_path} ({size_kb:.1f} KiB, {total_wbw} verified 1:1 word glosses across Ch. 1–5)')
+    print(
+        f'Wrote {out_path} ({size_kb:.1f} KiB, {total_paras} paragraphs, '
+        f'{total_wbw} verified 1:1 word glosses across {len(chapters)} chapters)'
+    )
 
 
 if __name__ == '__main__':

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
+import '../../../core/utils/arabic_text_utils.dart';
 import '../../../core/widgets/agy_primitives.dart';
 import '../../../data/models/book_models.dart';
 import '../../../data/study_resources_repository.dart';
@@ -194,7 +195,7 @@ class _WordLookupSheet extends ConsumerWidget {
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(
-                      _isolateArabicRuns(term.definition),
+                      ArabicTextUtils.isolateArabicRuns(term.definition),
                       style: TextStyle(
                         fontFamily: AppTypography.uiFont,
                         fontSize: 13,
@@ -340,21 +341,4 @@ class _WordLookupSheet extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Wraps contiguous Arabic runs (including internal spaces) in Unicode RLI/PDI
-/// isolates so parenthetical Arabic inside LTR glossary definitions never
-/// scrambles across line breaks.
-String _isolateArabicRuns(String text) {
-  final arRun = RegExp(
-    r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+'
-    r'(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*',
-  );
-  return text.replaceAllMapped(arRun, (m) {
-    final phrase = m.group(0)!;
-    final safe = phrase.split(RegExp(r'\s+')).length <= 3
-        ? phrase.replaceAll(RegExp(r'\s+'), '\u00A0')
-        : phrase;
-    return '\u2067$safe\u2069';
-  });
 }

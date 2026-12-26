@@ -496,7 +496,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        t.versionLabel('3.6.0', useArabicIndic: useAr),
+                        t.versionLabel('3.7.0', useArabicIndic: useAr),
                         style: TextStyle(
                           fontFamily: AppTypography.uiFont,
                           fontSize: 12,

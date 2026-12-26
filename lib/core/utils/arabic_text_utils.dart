@@ -350,4 +350,23 @@ class ArabicTextUtils {
 
     return null;
   }
+
+  static final RegExp _embeddedArabicRun = RegExp(
+    r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+'
+    r'(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*',
+  );
+
+  /// Wraps contiguous Arabic runs in Unicode RLI/PDI isolates (and replaces
+  /// spaces with non-breaking spaces in short ≤3-word phrases) so Arabic tokens
+  /// inside LTR English prose/footnotes never reorder surrounding punctuation.
+  static String isolateArabicRuns(String text) {
+    if (!_embeddedArabicRun.hasMatch(text)) return text;
+    return text.replaceAllMapped(_embeddedArabicRun, (m) {
+      final phrase = m.group(0)!;
+      final safe = phrase.split(RegExp(r'\s+')).length <= 3
+          ? phrase.replaceAll(RegExp(r'\s+'), '\u00A0')
+          : phrase;
+      return '\u2067$safe\u2069';
+    });
+  }
 }

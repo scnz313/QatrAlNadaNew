@@ -283,25 +283,23 @@ class ParallelEnglishBlock extends StatelessWidget {
     switch (piece.kind) {
       case EnglishPieceKind.matn:
         // Inside an already-labeled Matn card, render cleanly with no repeat header.
-        final isArabicLabel = RegExp(r'[\u0600-\u06FF]').hasMatch(matnLabel);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!isMatn) ...[
               Text(
-                isArabicLabel ? matnLabel : matnLabel.toUpperCase(),
+                matnLabel,
                 style: TextStyle(
                   fontFamily: AppTypography.uiFont,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: isArabicLabel ? 0 : 0.8,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                   color: p.inkSubtle,
                 ),
               ),
               const SizedBox(height: 3),
             ],
             Text(
-              piece.text,
+              ArabicTextUtils.isolateArabicRuns(piece.text),
               style: TextStyle(
                 fontFamily: AppTypography.uiFont,
                 fontSize: 14.2,
@@ -314,7 +312,7 @@ class ParallelEnglishBlock extends StatelessWidget {
         );
       case EnglishPieceKind.note:
         return Text(
-          piece.text,
+          ArabicTextUtils.isolateArabicRuns(piece.text),
           style: TextStyle(
             fontFamily: AppTypography.uiFont,
             fontSize: 12,
@@ -325,7 +323,7 @@ class ParallelEnglishBlock extends StatelessWidget {
         );
       case EnglishPieceKind.prose:
         return Text(
-          piece.text,
+          ArabicTextUtils.isolateArabicRuns(piece.text),
           style: TextStyle(
             fontFamily: AppTypography.uiFont,
             fontSize: 14.2,
@@ -399,17 +397,14 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
                   pair.$2.trim() == '[Matn]' && arRaw.trim() == 'ص';
 
               if (isMarkerToken) {
-                final markerLabel = widget.strings.matnLabel;
-                final isAr = RegExp(r'[\u0600-\u06FF]').hasMatch(markerLabel);
                 return Padding(
                   padding: const EdgeInsets.only(top: 10, left: 2, right: 2),
                   child: Text(
-                    isAr ? markerLabel : markerLabel.toUpperCase(),
+                    widget.strings.matnLabel,
                     style: TextStyle(
                       fontFamily: AppTypography.uiFont,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: isAr ? 0 : 0.7,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                       color: p.inkSubtle,
                     ),
                   ),

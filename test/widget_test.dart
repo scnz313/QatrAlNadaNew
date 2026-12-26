@@ -526,22 +526,44 @@ void main() {
       expect(hit2.glossaryTerm, isNotNull);
       expect(hit2.matchedViaStem, isTrue);
 
-      // Verify Ch. 1–5 translations align verbatim 1:1 with canonical tokens
+      // Verify Ch. 1–5 complete + ALL 60 verified Matn paragraphs align verbatim 1:1 with canonical tokens
+      var verifiedParagraphs = 0;
       for (int chIdx = 0; chIdx < 5; chIdx++) {
         final paras = chapters[chIdx].paragraphs;
         for (int pIdx = 0; pIdx < paras.length; pIdx++) {
           final tr = resources.translationFor(chIdx, pIdx);
           expect(tr, isNotNull,
-              reason: 'Missing pilot translation ch$chIdx p$pIdx');
+              reason: 'Missing pilot translation ch${chIdx + 1} p$pIdx');
           expect(tr!.english, isNotEmpty);
           final rawTokens = paras[pIdx].split(' ');
           expect(
             tr.wordGlosses.map((e) => e.$1).toList(),
             equals(rawTokens),
-            reason: 'Word-by-word misalignment in ch$chIdx p$pIdx',
+            reason: 'Word-by-word misalignment in ch${chIdx + 1} p$pIdx',
           );
+          verifiedParagraphs++;
         }
       }
+      for (final entry in BookCatalog.verifiedMatnParagraphCounts.entries) {
+        if (entry.key <= 5) continue;
+        final chIdx = entry.key - 1;
+        final paras = chapters[chIdx].paragraphs;
+        final count = entry.value.clamp(0, paras.length);
+        for (int pIdx = 0; pIdx < count; pIdx++) {
+          final tr = resources.translationFor(chIdx, pIdx);
+          expect(tr, isNotNull,
+              reason: 'Missing Matn translation ch${entry.key} p$pIdx');
+          expect(tr!.english, isNotEmpty);
+          final rawTokens = paras[pIdx].split(' ');
+          expect(
+            tr.wordGlosses.map((e) => e.$1).toList(),
+            equals(rawTokens),
+            reason: 'Matn word-by-word misalignment in ch${entry.key} p$pIdx',
+          );
+          verifiedParagraphs++;
+        }
+      }
+      expect(verifiedParagraphs, equals(73));
     });
 
     testWidgets(
@@ -616,6 +638,13 @@ void main() {
       expect(formatWordGloss('in-the-name-of'), equals('in the name of'));
       expect(formatWordGloss('and-al-ʿUqaylī'), equals('and al-ʿUqaylī'));
       expect(formatWordGloss('[Matn]'), equals('Matn'));
+
+      final isolated = ArabicTextUtils.isolateArabicRuns(
+        'reads "موظعة" for "موعظة" (الحديث عنه).',
+      );
+      expect(isolated, contains('\u2067موظعة\u2069'));
+      expect(isolated, contains('\u2067موعظة\u2069'));
+      expect(isolated, contains('\u2067الحديث\u00A0عنه\u2069'));
     });
 
     test(

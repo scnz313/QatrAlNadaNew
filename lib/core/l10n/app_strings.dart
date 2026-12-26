@@ -358,8 +358,8 @@ class AppStrings {
       ? 'AI draft · not scholar-reviewed'
       : 'مسودة ترجمة آلية · غير محقّقة';
   String get pilotCoverageNote => isEn
-      ? 'Translation pilot covers Chapters 1–5 completely (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
-      : 'تشمل مسودة الترجمة التجريبية الفصول ١–٥ بالكامل (موازية وكلمة بكلمة). انقر أي كلمة في أي فصل للمعجم الفوري.';
+      ? 'Includes complete AI-draft English for Chapters 1–5 and all 60 Matn passages across the book (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
+      : 'تشمل المسودة الآلية الفصول ١–٥ بالكامل وجميع مواضع المتن (٦٠ فقرة) في سائر الكتاب، موازيةً وكلمةً بكلمة. انقر أي كلمة للمعجم الفوري.';
   String get toggleTranslationTooltip =>
       isEn ? 'Toggle English translation' : 'إظهار/إخفاء الترجمة الإنجليزية';
   String get parallelShort => isEn ? 'Parallel' : 'موازية';
@@ -371,8 +371,8 @@ class AppStrings {
   String get hideFullTranslation =>
       isEn ? 'Hide full translation' : 'إخفاء الترجمة الكاملة';
   String get pilotShortNotice => isEn
-      ? 'English text covers Ch. 1–5 so far · tap any word for dictionary.'
-      : 'الترجمة متوفرة حالياً للفصول ١–٥ · انقر أي كلمة للمعجم.';
+      ? 'Ch. 1–5 & all Matn are translated · tap any word for dictionary.'
+      : 'تمت ترجمة الفصول ١–٥ وكامل المتن · انقر أي كلمة للمعجم.';
   String get dictionaryTitle =>
       isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
   String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';

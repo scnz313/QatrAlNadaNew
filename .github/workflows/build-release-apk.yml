@@ -1,0 +1,121 @@
+name: Build & Publish v3.8.0 Preview APK
+
+on:
+  push:
+    branches:
+      - v3.0.0-redesign
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter 3.50.0
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+
+      - name: Check Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Configure optional production signing
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/release-keystore.jks"
+            echo "KEYSTORE_PATH=${RUNNER_TEMP}/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${ANDROID_KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${ANDROID_KEY_PASSWORD}" >> "$GITHUB_ENV"
+            echo "mode=release-signed" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=debug-signed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build smaller per-ABI release APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Prepare named APKs and checksums
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/QatrAlNada-v3.9.0-arm64-v8a.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/QatrAlNada-v3.9.0-armeabi-v7a.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk dist/QatrAlNada-v3.9.0-x86_64.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload APK workflow artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: QatrAlNada-v3.9.0-apks
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          TAG="v3.9.0-apk"
+          ARM64_SIZE="$(du -h dist/QatrAlNada-v3.9.0-arm64-v8a.apk | cut -f1)"
+          V7_SIZE="$(du -h dist/QatrAlNada-v3.9.0-armeabi-v7a.apk | cut -f1)"
+          X64_SIZE="$(du -h dist/QatrAlNada-v3.9.0-x86_64.apk | cut -f1)"
+          if [ "$SIGNING_MODE" = "release-signed" ]; then
+            SIGNING_LABEL="Production keystore signed"
+          else
+            SIGNING_LABEL="Debug-signed for direct sideloading (see docs/RELEASE_SIGNING.md)"
+          fi
+          printf '%s\n' \
+            "Installable Android release APKs for **Sharh Qatr al-Nada / شرح قطر الندى وبلّ الصدى (v3.9.0 — SM-2 Flashcards, Ch. 6–15 Sharḥ EN, OCR Fixes & material_ui)**, built from branch \`v3.0.0-redesign\` (\`${{ github.sha }}\`)." \
+            "" \
+            "### Which file should I install?" \
+            "- **\`QatrAlNada-v3.9.0-arm64-v8a.apk\` (${ARM64_SIZE})** — Recommended for nearly all modern Android phones." \
+            "- **\`QatrAlNada-v3.9.0-armeabi-v7a.apk\` (${V7_SIZE})** — For older 32-bit Android phones." \
+            "- **\`QatrAlNada-v3.9.0-x86_64.apk\` (${X64_SIZE})** — For x86_64 Android emulators." \
+            "" \
+            "- **Package**: \`qtralnada.usman.qatar_al_nada\`" \
+            "- **Version**: \`3.9.0\` (\`versionCode 12\`)" \
+            "- **Android**: 7.0+ (\`minSdk 24\`, \`targetSdk 36\`)" \
+            "- **Signing**: ${SIGNING_LABEL}" \
+            "" \
+            "### SHA-256 Checksums" \
+            "\`\`\`" \
+            "$(cat dist/SHA256SUMS.txt)" \
+            "\`\`\`" \
+            > release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "شرح قطر الندى — v3.9.0 (SM-2, Ch. 6–15 EN & material_ui) APK" --notes-file release-notes.md --prerelease
+          else
+            gh release create "$TAG" dist/* \
+              --target "${{ github.sha }}" \
+              --prerelease \
+              --title "شرح قطر الندى — v3.9.0 (SM-2, Ch. 6–15 EN & material_ui) APK" \
+              --notes-file release-notes.md
+          fi

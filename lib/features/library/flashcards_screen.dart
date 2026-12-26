@@ -1,12 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_typography.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../core/widgets/agy_primitives.dart';
+import '../../data/models/flashcard_models.dart';
 import '../../data/study_resources_repository.dart';
 import '../../state/providers.dart';
 
@@ -32,8 +34,8 @@ class _StudyCard {
   });
 }
 
-/// Minimal monochrome flashcards review screen built directly from the user's
-/// saved highlights/notes and the curated classical *Naḥw* glossary.
+/// Minimal monochrome flashcards review screen with persistent SM-2 spaced
+/// repetition backed by local `SharedPreferences`.
 class FlashcardsScreen extends ConsumerStatefulWidget {
   final void Function(
     int chapterIndex, {
@@ -54,11 +56,17 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   List<_StudyCard> _queue = const [];
   int _completedCount = 0;
   int _totalInitial = 0;
+  int _sourceCardCount = 0;
   bool _revealed = false;
   bool _initialized = false;
+  bool _practiceAhead = false;
+  bool _sessionInteracted = false;
   int _shuffleSeed = 0;
 
-  List<_StudyCard> _buildDeck(StudyResources resources, _DeckSource source) {
+  List<_StudyCard> _buildAllCards(
+    StudyResources resources,
+    _DeckSource source,
+  ) {
     final cards = <_StudyCard>[];
 
     if (source == _DeckSource.all || source == _DeckSource.notes) {
@@ -104,40 +112,147 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
       }
     }
 
-    if (_shuffleSeed > 0 && cards.length > 1) {
-      cards.shuffle(Random(_shuffleSeed));
-    }
     return cards;
   }
 
-  void _resetDeck(StudyResources resources, {bool shuffle = false}) {
+  List<_StudyCard> _buildQueue(
+    List<_StudyCard> allCards,
+    Map<String, FlashcardReviewState> reviews, {
+    required bool practiceAhead,
+  }) {
+    final now = DateTime.now();
+    final selected = practiceAhead
+        ? List<_StudyCard>.from(allCards)
+        : allCards.where((c) => reviews[c.id]?.isDue(now) ?? true).toList();
+
+    if (_shuffleSeed > 0 && selected.length > 1) {
+      selected.shuffle(Random(_shuffleSeed));
+      return selected;
+    }
+
+    // Overdue reviewed cards come first (earliest due first), followed by new cards.
+    final overdue = <_StudyCard>[];
+    final fresh = <_StudyCard>[];
+    for (final c in selected) {
+      final st = reviews[c.id];
+      if (st != null && !st.isNew) {
+        overdue.add(c);
+      } else {
+        fresh.add(c);
+      }
+    }
+    overdue.sort(
+      (a, b) => (reviews[a.id]?.dueAtMs ?? 0).compareTo(
+        reviews[b.id]?.dueAtMs ?? 0,
+      ),
+    );
+    return [...overdue, ...fresh];
+  }
+
+  void _resetDeck(
+    StudyResources resources, {
+    bool shuffle = false,
+    bool practiceAhead = false,
+  }) {
+    final reviews = ref.read(flashcardReviewsProvider);
+    final allCards = _buildAllCards(resources, _source);
     setState(() {
       if (shuffle) _shuffleSeed++;
-      _queue = _buildDeck(resources, _source);
+      _practiceAhead = practiceAhead;
+      _sourceCardCount = allCards.length;
+      _queue = _buildQueue(allCards, reviews, practiceAhead: practiceAhead);
       _totalInitial = _queue.length;
       _completedCount = 0;
       _revealed = false;
       _initialized = true;
+      _sessionInteracted = false;
     });
   }
 
-  void _markGotIt() {
+  void _gradeCurrent(ReviewQuality quality) {
     if (_queue.isEmpty) return;
+    final card = _queue.first;
+    _sessionInteracted = true;
+    ref.read(flashcardReviewsProvider.notifier).grade(card.id, quality);
     setState(() {
-      _queue = _queue.sublist(1);
-      _completedCount++;
-      _revealed = false;
-    });
-  }
-
-  void _reviewAgain() {
-    if (_queue.isEmpty) return;
-    setState(() {
-      final first = _queue.first;
       final rest = _queue.sublist(1);
-      _queue = [...rest, first];
+      if (quality == ReviewQuality.again) {
+        // Re-insert near the front so lapsed cards are recalled while still fresh.
+        final insertAt = min(3, rest.length);
+        _queue = [
+          ...rest.sublist(0, insertAt),
+          card,
+          ...rest.sublist(insertAt),
+        ];
+      } else {
+        _queue = rest;
+        _completedCount++;
+      }
       _revealed = false;
     });
+  }
+
+  Future<void> _confirmReset(
+    StudyResources resources,
+    AppStrings t,
+  ) async {
+    final p = context.palette;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surfaceElevated,
+        title: Text(
+          t.resetReviewTitle,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 16.5,
+            fontWeight: FontWeight.w600,
+            color: p.ink,
+          ),
+        ),
+        content: Text(
+          t.resetReviewBody,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 13.5,
+            color: p.inkMuted,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.cancel, style: TextStyle(color: p.inkMuted)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.resetConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ref.read(flashcardReviewsProvider.notifier).resetAll();
+      _resetDeck(resources);
+    }
+  }
+
+  String _intervalCaption(
+    ReviewQuality quality,
+    FlashcardReviewState? state, {
+    required bool isArabic,
+    required bool useArabicIndic,
+  }) {
+    final raw = FlashcardReviewState.formatInterval(
+      quality,
+      state,
+      isArabic: isArabic,
+    );
+    if (!useArabicIndic) return raw;
+    return raw.replaceAllMapped(
+      RegExp(r'\d+'),
+      (m) => ArabicTextUtils.formatNumber(m[0]!, useArabicIndic: true),
+    );
   }
 
   @override
@@ -146,6 +261,28 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     final t = ref.watch(appStringsProvider);
     final useAr = ref.watch(readerSettingsProvider).useArabicNumerals;
     final resourcesAsync = ref.watch(studyResourcesProvider);
+    final reviews = ref.watch(flashcardReviewsProvider);
+
+    // Sync initial queue once async SharedPreferences hydration finishes.
+    ref.listen<Map<String, FlashcardReviewState>>(
+      flashcardReviewsProvider,
+      (prev, next) {
+        final res = resourcesAsync.valueOrNull;
+        if (res != null && _initialized && !_sessionInteracted) {
+          final allCards = _buildAllCards(res, _source);
+          setState(() {
+            _sourceCardCount = allCards.length;
+            _queue = _buildQueue(
+              allCards,
+              next,
+              practiceAhead: _practiceAhead,
+            );
+            _totalInitial = _queue.length;
+            _completedCount = 0;
+          });
+        }
+      },
+    );
 
     return Scaffold(
       backgroundColor: p.canvas,
@@ -174,14 +311,25 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                       ),
                     ),
                   ),
-                  if (resourcesAsync.hasValue)
+                  if (resourcesAsync.hasValue) ...[
                     AgyCircleButton(
                       icon: Icons.shuffle_rounded,
                       tooltip: t.shuffleCards,
                       size: 36,
-                      onPressed: () =>
-                          _resetDeck(resourcesAsync.value!, shuffle: true),
+                      onPressed: () => _resetDeck(
+                        resourcesAsync.value!,
+                        shuffle: true,
+                        practiceAhead: _practiceAhead,
+                      ),
                     ),
+                    const SizedBox(width: 6),
+                    AgyCircleButton(
+                      icon: Icons.restart_alt_rounded,
+                      tooltip: t.resetReviewTooltip,
+                      size: 36,
+                      onPressed: () => _confirmReset(resourcesAsync.value!, t),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -211,13 +359,27 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                   message: t.loadBookErrorBody,
                 ),
                 data: (resources) {
+                  final allCards = _buildAllCards(resources, _source);
                   if (!_initialized) {
-                    _queue = _buildDeck(resources, _source);
+                    _sourceCardCount = allCards.length;
+                    _queue = _buildQueue(
+                      allCards,
+                      reviews,
+                      practiceAhead: _practiceAhead,
+                    );
                     _totalInitial = _queue.length;
                     _initialized = true;
                   }
 
-                  if (_totalInitial == 0) {
+                  final now = DateTime.now();
+                  final dueCount = allCards
+                      .where((c) => reviews[c.id]?.isDue(now) ?? true)
+                      .length;
+                  final masteredCount = allCards
+                      .where((c) => reviews[c.id]?.isMastered ?? false)
+                      .length;
+
+                  if (_sourceCardCount == 0 && allCards.isEmpty) {
                     return AgyEmptyState(
                       icon: Icons.style_outlined,
                       title: t.emptyFlashcardsTitle,
@@ -230,15 +392,19 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                       icon: Icons.check_circle_outline_rounded,
                       title: t.sessionCompleteTitle,
                       message: t.sessionCompleteBody(
-                        _totalInitial,
+                        _completedCount,
                         useArabicIndic: useAr,
                       ),
-                      actionLabel: t.restartSession,
-                      onAction: () => _resetDeck(resources),
+                      actionLabel: t.practiceAll,
+                      onAction: () => _resetDeck(
+                        resources,
+                        practiceAhead: true,
+                      ),
                     );
                   }
 
                   final card = _queue.first;
+                  final cardState = reviews[card.id];
                   final currentNum =
                       (_completedCount + 1).clamp(1, _totalInitial);
                   final progress = _totalInitial > 0
@@ -249,23 +415,31 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  card.isGlossary
-                                      ? t.grammarTermBadge
-                                      : t.tabHighlights,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.uiFont,
-                                    fontSize: 11.5,
-                                    color: p.inkSubtle,
+                                Expanded(
+                                  child: Text(
+                                    t.flashcardsSummary(
+                                      due: dueCount,
+                                      mastered: masteredCount,
+                                      useArabicIndic: useAr,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 11.5,
+                                      color: p.inkSubtle,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                const Spacer(),
+                                const SizedBox(width: 12),
                                 Text(
                                   '${ArabicTextUtils.formatNumber(currentNum, useArabicIndic: useAr)} / ${ArabicTextUtils.formatNumber(_totalInitial, useArabicIndic: useAr)}',
                                   style: TextStyle(
@@ -287,7 +461,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                               backgroundColor: p.divider,
                               color: p.inkMuted,
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 20),
                             Expanded(
                               child: Material(
                                 color: p.surfaceElevated,
@@ -307,6 +481,18 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
+                                            Text(
+                                              card.isGlossary
+                                                  ? t.grammarTermBadge
+                                                  : t.tabHighlights,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.uiFont,
+                                                fontSize: 11,
+                                                color: p.inkSubtle,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 14),
                                             Text(
                                               card.frontArabic,
                                               textDirection: TextDirection.rtl,
@@ -410,22 +596,60 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 16),
                             if (_revealed)
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: _reviewAgain,
-                                      child: Text(t.reviewAgain),
+                                  _GradeButton(
+                                    label: t.reviewAgain,
+                                    interval: _intervalCaption(
+                                      ReviewQuality.again,
+                                      cardState,
+                                      isArabic: !t.isEn,
+                                      useArabicIndic: useAr,
                                     ),
+                                    primary: false,
+                                    onPressed: () =>
+                                        _gradeCurrent(ReviewQuality.again),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: FilledButton(
-                                      onPressed: _markGotIt,
-                                      child: Text(t.gotIt),
+                                  const SizedBox(width: 8),
+                                  _GradeButton(
+                                    label: t.reviewHard,
+                                    interval: _intervalCaption(
+                                      ReviewQuality.hard,
+                                      cardState,
+                                      isArabic: !t.isEn,
+                                      useArabicIndic: useAr,
                                     ),
+                                    primary: false,
+                                    onPressed: () =>
+                                        _gradeCurrent(ReviewQuality.hard),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GradeButton(
+                                    label: t.gotIt,
+                                    interval: _intervalCaption(
+                                      ReviewQuality.good,
+                                      cardState,
+                                      isArabic: !t.isEn,
+                                      useArabicIndic: useAr,
+                                    ),
+                                    primary: true,
+                                    onPressed: () =>
+                                        _gradeCurrent(ReviewQuality.good),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GradeButton(
+                                    label: t.reviewEasy,
+                                    interval: _intervalCaption(
+                                      ReviewQuality.easy,
+                                      cardState,
+                                      isArabic: !t.isEn,
+                                      useArabicIndic: useAr,
+                                    ),
+                                    primary: false,
+                                    onPressed: () =>
+                                        _gradeCurrent(ReviewQuality.easy),
                                   ),
                                 ],
                               )
@@ -446,6 +670,70 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _GradeButton extends StatelessWidget {
+  final String label;
+  final String interval;
+  final bool primary;
+  final VoidCallback onPressed;
+
+  const _GradeButton({
+    required this.label,
+    required this.interval,
+    required this.primary,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final fg = primary ? p.onAccent : p.ink;
+    final sub = primary ? p.onAccent.withValues(alpha: 0.72) : p.inkSubtle;
+    final child = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: AppTypography.uiFont,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          interval,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: AppTypography.uiFont,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            color: sub,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+
+    const style = ButtonStyle(
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      ),
+      minimumSize: WidgetStatePropertyAll(Size(0, 50)),
+    );
+
+    return Expanded(
+      child: primary
+          ? FilledButton(style: style, onPressed: onPressed, child: child)
+          : OutlinedButton(style: style, onPressed: onPressed, child: child),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Four clean, minimal themes modeled directly on the Google Antigravity Mobile app.
 enum ReadingThemeMode {

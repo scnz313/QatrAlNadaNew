@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/utils/arabic_text_utils.dart';
@@ -358,8 +358,8 @@ class AppStrings {
       ? 'AI draft · not scholar-reviewed'
       : 'مسودة ترجمة آلية · غير محقّقة';
   String get pilotCoverageNote => isEn
-      ? 'Includes complete AI-draft English for Chapters 1–5 and all 60 Matn passages across the book (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
-      : 'تشمل المسودة الآلية الفصول ١–٥ بالكامل وجميع مواضع المتن (٦٠ فقرة) في سائر الكتاب، موازيةً وكلمةً بكلمة. انقر أي كلمة للمعجم الفوري.';
+      ? 'Includes complete AI-draft English for Chapters 1–15 and all 60 Matn passages across the book (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
+      : 'تشمل المسودة الآلية الفصول ١–١٥ بالكامل وجميع مواضع المتن (٦٠ فقرة) في سائر الكتاب، موازيةً وكلمةً بكلمة. انقر أي كلمة للمعجم الفوري.';
   String get toggleTranslationTooltip =>
       isEn ? 'Toggle English translation' : 'إظهار/إخفاء الترجمة الإنجليزية';
   String get parallelShort => isEn ? 'Parallel' : 'موازية';
@@ -371,8 +371,8 @@ class AppStrings {
   String get hideFullTranslation =>
       isEn ? 'Hide full translation' : 'إخفاء الترجمة الكاملة';
   String get pilotShortNotice => isEn
-      ? 'Ch. 1–5 & all Matn are translated · tap any word for dictionary.'
-      : 'تمت ترجمة الفصول ١–٥ وكامل المتن · انقر أي كلمة للمعجم.';
+      ? 'Ch. 1–15 & all Matn are translated · tap any word for dictionary.'
+      : 'تمت ترجمة الفصول ١–١٥ وكامل المتن · انقر أي كلمة للمعجم.';
   String get dictionaryTitle =>
       isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
   String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';
@@ -389,23 +389,47 @@ class AppStrings {
       ? 'Offline glossary & dictionary entries include Wiktionary Arabic→English data via Kaikki.org (CC BY-SA 4.0) and an in-house classical Nahw terminology glossary. Pilot English sentences and word-by-word glosses are AI-assisted study drafts.'
       : 'يعتمد المعجم المحلي على بيانات Wiktionary العربية-الإنجليزية عبر Kaikki.org (CC BY-SA 4.0) إلى جانب معجم مصطلحات نحوية مُعدّ للكتاب. الجمل والترجمة الحرفية التجريبية مسودات دراسية آلية غير محقّقة.';
 
-  // Flashcards / Study Review
+  // Flashcards / Study Review (SM-2)
   String get studyFlashcards => isEn ? 'Flashcards' : 'المراجعة بالبطاقات';
   String get flashcardsGlossary => isEn ? 'Glossary' : 'المصطلحات';
   String get flashcardsNotes => isEn ? 'My notes' : 'حواشيّ';
   String get flashcardsAll => isEn ? 'All' : 'الكل';
   String get tapToReveal =>
       isEn ? 'Tap card to reveal' : 'انقر البطاقة لإظهار الجواب';
-  String get reviewAgain => isEn ? 'Review again' : 'إعادة لاحقاً';
-  String get gotIt => isEn ? 'Got it' : 'أتقنتها';
+  String get reviewAgain => isEn ? 'Again' : 'إعادة';
+  String get reviewHard => isEn ? 'Hard' : 'صعب';
+  String get gotIt => isEn ? 'Good' : 'جيد';
+  String get reviewEasy => isEn ? 'Easy' : 'سهل';
   String get sessionCompleteTitle =>
-      isEn ? 'Session complete' : 'انتهت جلسة المراجعة';
+      isEn ? 'All caught up' : 'أتممت بطاقات اليوم';
   String sessionCompleteBody(int count, {required bool useArabicIndic}) {
     final n =
         ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
-    return isEn ? 'You reviewed $n cards.' : 'راجعت $n بطاقة.';
+    return isEn
+        ? 'You reviewed $n cards. Come back when more are due, or practice ahead.'
+        : 'راجعت $n بطاقة. عد عند استحقاق المزيد، أو تدرّب مبكراً.';
   }
 
+  String flashcardsSummary({
+    required int due,
+    required int mastered,
+    required bool useArabicIndic,
+  }) {
+    final d = ArabicTextUtils.formatNumber(due, useArabicIndic: useArabicIndic);
+    final m =
+        ArabicTextUtils.formatNumber(mastered, useArabicIndic: useArabicIndic);
+    return isEn ? '$d due · $m mastered' : '$d مستحقة · $m متقنة';
+  }
+
+  String get practiceAll => isEn ? 'Practice all' : 'مراجعة الكل';
+  String get resetReviewTooltip =>
+      isEn ? 'Reset review schedule' : 'تصفير جدول المراجعة';
+  String get resetReviewTitle =>
+      isEn ? 'Reset review schedule?' : 'تصفير جدول المراجعة؟';
+  String get resetReviewBody => isEn
+      ? 'This clears spaced-repetition intervals for all flashcards. Your highlights and notes are kept.'
+      : 'سيُمسح تقدّم التكرار المتباعد لجميع البطاقات، مع بقاء تظليلاتك وحواشيك كما هي.';
+  String get resetConfirm => isEn ? 'Reset' : 'تصفير';
   String get restartSession => isEn ? 'Restart' : 'إعادة البدء';
   String get emptyFlashcardsTitle =>
       isEn ? 'No cards yet' : 'لا توجد بطاقات بعد';

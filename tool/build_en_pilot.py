@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from matn_en_data import REMAINING_MATN_ENTRIES
+from sharh_en_6_15 import SHARH_6_15_ENTRIES
 
 with open('assets/data.json', encoding='utf-8') as f:
     DATA = json.load(f)
@@ -145,9 +146,16 @@ def main():
         },
     }
 
-    # Merge all 58 remaining verified Matn paragraphs (Ch. 6–90).
+    # Merge all 58 remaining verified Matn paragraphs (Ch. 6–90; 1-indexed ch_id).
     for ch_id, p_idx, en_text, gloss_str in REMAINING_MATN_ENTRIES:
         ch_idx = ch_id - 1
+        ch_key = str(ch_idx)
+        chapters.setdefault(ch_key, {})[str(p_idx)] = pair(
+            ch_idx, p_idx, en_text, gloss_str
+        )
+
+    # Merge 19 Sharḥ commentary paragraphs for Ch. 6–15 (0-indexed ch_idx).
+    for ch_idx, p_idx, en_text, gloss_str in SHARH_6_15_ENTRIES:
         ch_key = str(ch_idx)
         chapters.setdefault(ch_key, {})[str(p_idx)] = pair(
             ch_idx, p_idx, en_text, gloss_str
@@ -166,10 +174,10 @@ def main():
     payload = {
         'meta': {
             'status': 'ai_draft_unreviewed',
-            'scope': 'Chapters 1–5 complete (Matn + Sharh) and all 60 verified Matn passages across Chapters 6–90 (parallel English + 1:1 word-by-word glosses)',
+            'scope': 'Chapters 1–15 complete (Matn + Sharh) and all 60 verified Matn passages across Chapters 6–90 (parallel English + 1:1 word-by-word glosses)',
             'disclaimer': 'AI-assisted study translation — not scholar-reviewed. Verify key rulings against a printed edition and teacher.',
             'matnComplete': True,
-            'fullCommentaryChapters': [1, 2, 3, 4, 5],
+            'fullCommentaryChapters': list(range(1, 16)),
             'chaptersIncluded': matn_chapters_included,
             'paragraphCount': total_paras,
             'wordCount': total_wbw,

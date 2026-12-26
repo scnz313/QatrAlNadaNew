@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
@@ -536,7 +536,7 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
   }
 }
 
-/// Quiet borderless one-line coverage notice on chapters outside Ch. 1–5.
+/// Quiet borderless one-line coverage notice on chapters outside Ch. 1–15.
 class PilotCoverageNotice extends StatelessWidget {
   final AppStrings strings;
 

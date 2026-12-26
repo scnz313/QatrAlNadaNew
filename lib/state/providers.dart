@@ -7,6 +7,7 @@ import '../core/l10n/app_strings.dart';
 import '../data/book_repository.dart';
 import '../data/local_storage_service.dart';
 import '../data/models/book_models.dart';
+import '../data/models/flashcard_models.dart';
 
 final bookRepositoryProvider = Provider<BookRepository>((ref) {
   return BookRepository();
@@ -579,4 +580,43 @@ class RecentSearchesNotifier extends StateNotifier<List<String>> {
 final recentSearchesProvider =
     StateNotifierProvider<RecentSearchesNotifier, List<String>>((ref) {
   return RecentSearchesNotifier(ref.read(localStorageProvider));
+});
+
+/// Persistent SM-2 spaced-repetition state keyed by flashcard ID (`g_*` / `h_*`).
+class FlashcardReviewsNotifier
+    extends StateNotifier<Map<String, FlashcardReviewState>> {
+  final LocalStorageService _storage;
+
+  FlashcardReviewsNotifier(this._storage) : super(const {}) {
+    _hydrate();
+  }
+
+  Future<void> _hydrate() async {
+    final loaded = await _storage.loadFlashcardReviews();
+    if (mounted) state = loaded;
+  }
+
+  FlashcardReviewState grade(
+    String cardId,
+    ReviewQuality quality, {
+    DateTime? now,
+  }) {
+    final current = state[cardId] ?? const FlashcardReviewState();
+    final updated = current.schedule(quality, now: now);
+    final next = Map<String, FlashcardReviewState>.from(state);
+    next[cardId] = updated;
+    state = next;
+    _storage.saveFlashcardReviews(next);
+    return updated;
+  }
+
+  void resetAll() {
+    state = const {};
+    _storage.saveFlashcardReviews(state);
+  }
+}
+
+final flashcardReviewsProvider = StateNotifierProvider<FlashcardReviewsNotifier,
+    Map<String, FlashcardReviewState>>((ref) {
+  return FlashcardReviewsNotifier(ref.read(localStorageProvider));
 });

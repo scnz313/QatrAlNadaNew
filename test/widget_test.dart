@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qatar_al_nada/app.dart';
@@ -12,6 +12,7 @@ import 'package:qatar_al_nada/data/book_catalog.dart';
 import 'package:qatar_al_nada/data/book_repository.dart';
 import 'package:qatar_al_nada/data/local_storage_service.dart';
 import 'package:qatar_al_nada/data/models/book_models.dart';
+import 'package:qatar_al_nada/data/models/flashcard_models.dart';
 import 'package:qatar_al_nada/data/study_resources_repository.dart';
 import 'package:qatar_al_nada/features/reader/widgets/english_study_widgets.dart';
 import 'package:qatar_al_nada/state/providers.dart';
@@ -509,7 +510,7 @@ void main() {
     });
 
     test(
-        'StudyResources loads Nahw glossary, Kaikki lexicon, and Ch. 1–5 1:1 word-by-word translations',
+        'StudyResources loads Nahw glossary, Kaikki lexicon, and Ch. 1–15 + all Matn 1:1 translations',
         () async {
       final resources = await StudyResourcesRepository().load();
       final chapters = await BookRepository().loadChapters();
@@ -530,14 +531,21 @@ void main() {
       expect(hit3.glossaryTerm, isNotNull);
       expect(hit3.glossaryTerm!.english, contains('Covert'));
 
-      // Verify Ch. 1–5 complete + ALL 60 verified Matn paragraphs align verbatim 1:1 with canonical tokens
+      // Verify v3.9.0 OCR corrections are present
+      expect(chapters[88].paragraphs[1], contains('وإن شَجَرَة'));
+      expect(chapters[88].paragraphs[1], isNot(contains('ووإن')));
+      expect(chapters[9].paragraphs[1], isNot(contains('لَيْسَ لَيْسَ')));
+      expect(chapters[12].paragraphs[2], isNot(contains('الزول')));
+      expect(chapters[17].paragraphs[18], contains('الطلبيتين'));
+
+      // Verify Ch. 1–15 complete + ALL remaining verified Matn paragraphs align verbatim 1:1
       var verifiedParagraphs = 0;
-      for (int chIdx = 0; chIdx < 5; chIdx++) {
+      for (int chIdx = 0; chIdx < 15; chIdx++) {
         final paras = chapters[chIdx].paragraphs;
         for (int pIdx = 0; pIdx < paras.length; pIdx++) {
           final tr = resources.translationFor(chIdx, pIdx);
           expect(tr, isNotNull,
-              reason: 'Missing pilot translation ch${chIdx + 1} p$pIdx');
+              reason: 'Missing translation ch${chIdx + 1} p$pIdx');
           expect(tr!.english, isNotEmpty);
           final rawTokens = paras[pIdx].split(' ');
           expect(
@@ -549,7 +557,7 @@ void main() {
         }
       }
       for (final entry in BookCatalog.verifiedMatnParagraphCounts.entries) {
-        if (entry.key <= 5) continue;
+        if (entry.key <= 15) continue;
         final chIdx = entry.key - 1;
         final paras = chapters[chIdx].paragraphs;
         final count = entry.value.clamp(0, paras.length);
@@ -567,7 +575,7 @@ void main() {
           verifiedParagraphs++;
         }
       }
-      expect(verifiedParagraphs, equals(73));
+      expect(verifiedParagraphs, equals(92));
     });
 
     testWidgets(
@@ -682,8 +690,48 @@ void main() {
       }
     });
 
+    test('FlashcardReviewState SM-2 schedules intervals and persists via JSON',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final t0 = DateTime.utc(2026, 12, 26, 12, 0);
+      const fresh = FlashcardReviewState();
+      expect(fresh.isNew, isTrue);
+      expect(fresh.isDue(t0), isTrue);
+
+      final good1 = fresh.schedule(ReviewQuality.good, now: t0);
+      expect(good1.repetitions, equals(1));
+      expect(good1.intervalDays, equals(1));
+      expect(good1.isDue(t0), isFalse);
+
+      final good2 = good1.schedule(ReviewQuality.good, now: t0);
+      expect(good2.intervalDays, equals(6));
+
+      final good3 = good2.schedule(ReviewQuality.good, now: t0);
+      expect(good3.intervalDays, equals(15));
+
+      final easy1 = fresh.schedule(ReviewQuality.easy, now: t0);
+      expect(easy1.intervalDays, equals(4));
+      expect(easy1.easeFactor, equals(2.65));
+
+      final hard1 = fresh.schedule(ReviewQuality.hard, now: t0);
+      expect(hard1.intervalDays, equals(1));
+      expect(hard1.easeFactor, equals(2.35));
+
+      final lapsed = good3.schedule(ReviewQuality.again, now: t0);
+      expect(lapsed.repetitions, equals(0));
+      expect(lapsed.intervalDays, equals(0));
+      expect(lapsed.lapses, equals(1));
+      expect(lapsed.easeFactor, equals(2.3));
+
+      final storage = LocalStorageService();
+      await storage.saveFlashcardReviews({'g_test': good2});
+      final loaded = await storage.loadFlashcardReviews();
+      expect(loaded['g_test']?.intervalDays, equals(6));
+      expect(loaded['g_test']?.repetitions, equals(2));
+    });
+
     testWidgets(
-        'FlashcardsScreen opens from Library, reveals card, and advances',
+        'FlashcardsScreen opens from Library, reveals SM-2 buttons, grades, and persists',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);
@@ -715,16 +763,27 @@ void main() {
 
       expect(find.text('المراجعة بالبطاقات'), findsOneWidget);
       expect(find.text('انقر البطاقة لإظهار الجواب'), findsWidgets);
+      expect(find.textContaining('مستحقة'), findsOneWidget);
+      expect(find.textContaining('١ / '), findsOneWidget);
 
-      // Tap reveal button -> shows Got it / Review again
+      // Tap reveal button -> shows 4 SM-2 buttons with interval previews
       await tester.tap(find.byType(FilledButton).first);
       await tester.pumpAndSettle();
-      expect(find.text('أتقنتها'), findsOneWidget);
-      expect(find.text('إعادة لاحقاً'), findsOneWidget);
+      expect(find.text('إعادة'), findsOneWidget);
+      expect(find.text('صعب'), findsOneWidget);
+      expect(find.text('جيد'), findsOneWidget);
+      expect(find.text('سهل'), findsOneWidget);
 
-      await tester.tap(find.text('أتقنتها'));
+      await tester.tap(find.text('جيد'));
       await tester.pumpAndSettle();
       expect(find.text('انقر البطاقة لإظهار الجواب'), findsWidgets);
+      expect(find.textContaining('٢ / '), findsOneWidget);
+
+      final saved = await tester.runAsync(
+        () => LocalStorageService().loadFlashcardReviews(),
+      );
+      expect(saved, isNotEmpty);
+      expect(saved!.values.first.intervalDays, equals(1));
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Unified 4pt spatial scale, corner radii, and responsive reading widths.
 class AppSpacing {

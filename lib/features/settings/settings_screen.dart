@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_colors.dart';
@@ -496,7 +496,7 @@ class SettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        t.versionLabel('3.8.0', useArabicIndic: useAr),
+                        t.versionLabel('3.9.0', useArabicIndic: useAr),
                         style: TextStyle(
                           fontFamily: AppTypography.uiFont,
                           fontSize: 12,

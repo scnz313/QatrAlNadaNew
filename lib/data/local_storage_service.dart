@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/book_models.dart';
+import 'models/flashcard_models.dart';
 
 /// Offline-only persistence backed by SharedPreferences (zero remote storage).
 class LocalStorageService {
@@ -11,6 +12,7 @@ class LocalStorageService {
   static const _keyHighlights = 'qatr_v3_highlights';
   static const _keyHistory = 'qatr_v3_history';
   static const _keyRecentSearches = 'qatr_v3_recent_searches';
+  static const _keyFlashcardReviews = 'qatr_v3_flashcard_reviews';
 
   SharedPreferences? _prefs;
 
@@ -129,5 +131,31 @@ class LocalStorageService {
   Future<void> saveRecentSearches(List<String> items) async {
     final prefs = await _instance();
     await prefs.setStringList(_keyRecentSearches, items);
+  }
+
+  Future<Map<String, FlashcardReviewState>> loadFlashcardReviews() async {
+    final prefs = await _instance();
+    final raw = prefs.getString(_keyFlashcardReviews);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final map = json.decode(raw) as Map<String, dynamic>;
+      final out = <String, FlashcardReviewState>{};
+      map.forEach((key, value) {
+        if (value is Map<String, dynamic>) {
+          out[key] = FlashcardReviewState.fromJson(value);
+        }
+      });
+      return out;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> saveFlashcardReviews(
+    Map<String, FlashcardReviewState> items,
+  ) async {
+    final prefs = await _instance();
+    final encoded = items.map((k, v) => MapEntry(k, v.toJson()));
+    await prefs.setString(_keyFlashcardReviews, json.encode(encoded));
   }
 }

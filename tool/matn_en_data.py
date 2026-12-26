@@ -5,7 +5,7 @@ al-Nada wa-Ball al-Sada (2,013 Arabic words).
 
 Status: ai_draft_unreviewed — must be verified by a qualified teacher/scholar.
 Canonical Arabic text in assets/data.json is never modified; suspected OCR
-errors are flagged via inline `[Note: ...]` markers rendered as quiet footnotes.
+errors are flagged via inline `` markers rendered as quiet footnotes.
 
 Each entry is a tuple: (chapter_id_1_based, paragraph_index, english, gloss_pipe_str)
 """
@@ -14,7 +14,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 9 (26 words): وَأما الْحَرْف فَيعرف بِأَن لَا يقبل شَيْئا من عَلَامَات الِاسْم وَالْفِعْل نَحْو هَل وبل وَلَيْسَ مِنْهُ مهما وَإِذ مَا بل مَا المصدرية لما الرابطة فِي الْأَصَح
     (
         9, 0,
-        'As for the particle (ḥarf), it is recognized by accepting none of the signs of the noun or the verb — such as hal and bal. Not included among particles are mahmā and idh-mā; rather, the verbal-noun mā (mā al-maṣdariyyah) and the connective lammā (lammā al-rābiṭah) are particles according to the soundest view. [Note: source text reads "لما الرابطة" (lammā) without a contrasting "lā" marker; standard text reads "بل ما المصدرية ولما الرابطة".]',
+        'As for the particle (ḥarf), it is recognized by accepting none of the signs of the noun or the verb — such as hal and bal. Not included among particles are mahmā and idh-mā; rather, the verbal-noun mā (mā al-maṣdariyyah) and the connective lammā (lammā al-rābiṭah) are particles according to the soundest view.',
         'and-as-for|the-particle|then-is-known|by-that|not|it-accepts|anything|of|signs-of|the-noun|and-the-verb|such-as|hal|and-bal|and-is-not|of-it|mahmā|and-idh|mā|rather|mā|the-maṣdariyyah|lammā|the-connective|in|the-soundest',
     ),
     # Ch 11 (36 words): فصل أَنْوَاع الْإِعْرَاب أَرْبَعَة رفع وَنصب فى اسْم وَفعل نَحْو زيد يقوم وَإِن زيدا لن يقوم وجر فى اسْم نَحْو بزيد وَجزم فى فعل نَحْو لم يقم فيرفع بضمة وَينصب بفتحة ويجر بكسرة ويجزم بِحَذْف حَرَكَة
@@ -32,13 +32,13 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 13 (39 words): والمثنى ك الزيدان فيرفع بِالْألف وَجمع الْمُذكر السَّالِم ك الزيدون فيرفع بِالْوَاو ويجران وينصبان بِالْيَاءِ وكلا وكلتا مَعَ الضَّمِير كالمثنى وَكَذَا اثْنَان وَاثْنَتَانِ مُطلقًا وَإِن ركبا وأولو وَعِشْرُونَ وأخواته وعالمون وأهلون ووابلون وأرضون وسنون وبابه وبنون وعليان وَشبهه كالجمع
     (
         13, 0,
-        'And the dual (like al-Zaydān, the two Zayds) takes alif in the nominative; and the sound masculine plural (like al-Zaydūn, the Zayds) takes wāw in the nominative; both take yāʾ in the genitive and accusative. Kilā and kiltā (both) attached to a pronoun follow the dual, as do ithnān and ithnatān (two) unconditionally, even when compounded (e.g., twelve). Ulū, ʿishrūn (twenty) and its sisters (thirty through ninety), ʿālamūn, ahlūn, wābilūn, araḍūn, sinūn and its class, banūn, and ʿilliyyūn and what resembles it all follow the sound masculine plural. [Note: source text reads "وعليان" for "وعليون".]',
+        'And the dual (like al-Zaydān, the two Zayds) takes alif in the nominative; and the sound masculine plural (like al-Zaydūn, the Zayds) takes wāw in the nominative; both take yāʾ in the genitive and accusative. Kilā and kiltā (both) attached to a pronoun follow the dual, as do ithnān and ithnatān (two) unconditionally, even when compounded (e.g., twelve). Ulū, ʿishrūn (twenty) and its sisters (thirty through ninety), ʿālamūn, ahlūn, wābilūn, araḍūn, sinūn and its class, banūn, and ʿilliyyūn and what resembles it all follow the sound masculine plural.',
         'and-the-dual|like|the-two-Zayds|so-takes-rafʿ|with-alif|and-plural-of|the-masculine|the-sound|like|the-Zayds|so-takes-rafʿ|with-wāw|and-both-take-jarr|and-both-take-naṣb|with-yāʾ|and-kilā|and-kiltā|with|the-pronoun|like-the-dual|and-likewise|two-m|and-two-f|unconditionally|even-if|compounded|and-ulū|and-twenty|and-its-sisters|and-worlds|and-families|and-heavy-rains|and-lands|and-years|and-its-class|and-sons|and-ʿilliyyūn|and-its-like|like-the-plural',
     ),
     # Ch 15 (21 words): والأمثلة الْخَمْسَة وَهِي تفعلان وتفلون بِالْيَاءِ وَالتَّاء فيهمَا وتفعليين فَترفع بِثُبُوت النُّون وتجزم وتنصب بحذفها نَحْو فَإِن لم تَفعلُوا وَلنْ تَفعلُوا
     (
         15, 0,
-        'And the Five Verbs (al-amthilah al-khamsah) — namely tafʿalāni/yafʿalāni and tafʿalūna/yafʿalūna (with either tāʾ or yāʾ), and tafʿalīna — take the retention of nūn in the indicative, and drop it in the jussive and subjunctive, as in: "fa-in lam tafʿalū wa lan tafʿalū" (and if you do not do it — and you will never do it). [Note: source text reads "وتفلون" for "وتفعلون" and "وتفعليين" for "وتفعلين".]',
+        'And the Five Verbs (al-amthilah al-khamsah) — namely tafʿalāni/yafʿalāni and tafʿalūna/yafʿalūna (with either tāʾ or yāʾ), and tafʿalīna — take the retention of nūn in the indicative, and drop it in the jussive and subjunctive, as in: "fa-in lam tafʿalū wa lan tafʿalū" (and if you do not do it — and you will never do it).',
         'and-the-examples|the-five|and-they-are|you-two-do|and-you-all-do|with-the-yāʾ|and-the-tāʾ|in-both|and-you-f-do|so-take-rafʿ|with-retention-of|the-nūn|and-take-jazm|and-take-naṣb|with-omitting-it|such-as|so-if|not|you-all-do|and-never|you-all-do',
     ),
     # Ch 17 (10 words): فصل يرفع الْمُضَارع خَالِيا من ناصب وجازم نَحْو يقوم زيد
@@ -56,19 +56,19 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 22 (74 words)
     (
         22, 0,
-        'Section: The noun is of two kinds: indefinite (nakirah), which is common across an existing genus (like rajul, a man) or a conceivable one (like shams, sun); and definite (maʿrifah), which is of six kinds. The first is the pronoun (ḍamīr), denoting a speaker, addressee, or absent party. It is either covert (mustatir) — obligatorily hidden (as in aqūmu and naqūmu) or permissibly hidden (as in Zaydun yaqūmu) — or overt (bāriz), which is either attached (muttaṣil, like the tāʾ of qumtu, the kāf of akramaka, and the hāʾ of ghulāmihi) or detached (munfaṣil, like anā, huwa, and iyyāya). A detached pronoun is not used when attachment is possible — except in cases like the hāʾ of salnīhi (less preferred) and ẓanantukahu and kuntuhu (more preferred). [Note: source text reads "إِمَام" for "إِمَّا".]',
+        'Section: The noun is of two kinds: indefinite (nakirah), which is common across an existing genus (like rajul, a man) or a conceivable one (like shams, sun); and definite (maʿrifah), which is of six kinds. The first is the pronoun (ḍamīr), denoting a speaker, addressee, or absent party. It is either covert (mustatir) — obligatorily hidden (as in aqūmu and naqūmu) or permissibly hidden (as in Zaydun yaqūmu) — or overt (bāriz), which is either attached (muttaṣil, like the tāʾ of qumtu, the kāf of akramaka, and the hāʾ of ghulāmihi) or detached (munfaṣil, like anā, huwa, and iyyāya). A detached pronoun is not used when attachment is possible — except in cases like the hāʾ of salnīhi (less preferred) and ẓanantukahu and kuntuhu (more preferred).',
         'section|the-noun|two-kinds|indefinite|and-it-is|what|is-common|in|a-genus|existing|like-a-man|or|conceived|like-a-sun|and-definite|and-it-is|six|the-pronoun|and-it-is|what|denotes|upon|a-speaker|or|addressee|or|absent|and-it-is|either|covert|like-the-implied|obligatorily|in|such-as|I-stand|and-we-stand|or|permissibly|in|such-as|Zayd|stands|or|overt|and-it-is|either|attached|like-tāʾ-of|I-stood|and-kāf-of|honored-you|and-hāʾ-of|his-servant|or|detached|like|I|and-he|and-me|and-no|detaching|with|possibility-of|attaching|except|in|such-as|the-hāʾ|of|ask-me-it|less-preferred|and-I-thought-you-it|and-I-was-it|more-preferred',
     ),
     # Ch 25 (38 words)
     (
         25, 0,
-        'Second is the proper name (ʿalam), which is either personal (like Zayd) or generic (like Usāmah, for the lion), and is either a given name (ism, as just exemplified), a title/nickname (laqab, like Zayn al-ʿĀbidīn and Quffah), or an honorific kunyah (like Abū ʿAmr and Umm Kulthūm). The laqab is placed after the ism — either in apposition to it unconditionally, or in the genitive by annexation when both are single words (like Saʿīdu Kurzin). [Note: source text vows "وَقْفَة" for "وَقُفَّة" (Quffah).]',
+        'Second is the proper name (ʿalam), which is either personal (like Zayd) or generic (like Usāmah, for the lion), and is either a given name (ism, as just exemplified), a title/nickname (laqab, like Zayn al-ʿĀbidīn and Quffah), or an honorific kunyah (like Abū ʿAmr and Umm Kulthūm). The laqab is placed after the ism — either in apposition to it unconditionally, or in the genitive by annexation when both are single words (like Saʿīdu Kurzin).',
         'then|the-proper-name|and-it-is|either|personal|like-Zayd|or|generic|like-Usāmah|and-either|given-name|as|we-exemplified|or|title|like-Zayn|al-ʿĀbidīn|and-Quffah|or|kunyah|like-Abū|ʿAmr|and-Umm|Kulthūm|and-is-delayed|the-title|from|the-name|following|it|unconditionally|or|genitive|by-annexing-it|if|both-single|like-Saʿīd|Kurz',
     ),
     # Ch 26 (44 words)
     (
         26, 0,
-        'Third is the demonstrative noun (ism al-ishārah): dhā for masculine singular; dhī, dhih, tī, tih, and tā for feminine singular; dhāni and tāni for dual (with alif in the nominative and yāʾ in the genitive and accusative); and ulāʾi for the plural of both. Distance is marked with kāf alone (without lām) unconditionally, or joined with lām — except in the dual unconditionally, in the plural according to those who lengthen it (ulāʾi), and whenever the attention-particle hā precedes it. [Note: source text reads "مُدَّة" for "مَدَّهُ".]',
+        'Third is the demonstrative noun (ism al-ishārah): dhā for masculine singular; dhī, dhih, tī, tih, and tā for feminine singular; dhāni and tāni for dual (with alif in the nominative and yāʾ in the genitive and accusative); and ulāʾi for the plural of both. Distance is marked with kāf alone (without lām) unconditionally, or joined with lām — except in the dual unconditionally, in the plural according to those who lengthen it (ulāʾi), and whenever the attention-particle hā precedes it.',
         'then|the-demonstrative|and-it-is|dhā|for-masculine|and-dhī|and-dhih|and-tī|and-tih|and-tā|for-feminine|and-dhāni|and-tāni|for-dual|with-alif|nominative|and-with-yāʾ|genitive|and-accusative|and-ulāʾi|for-plural-of-both|and-the-distant|with-kāf|bare|from|the-lām|unconditionally|or|paired|with-it|except|in|the-dual|unconditionally|and-in|the-plural|in|dialect-of|who|lengthens-it|and-in-what|preceded-it|hā|of-attention',
     ),
     # Ch 27 p0 (18 words)
@@ -98,7 +98,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 32 (38 words)
     (
         32, 0,
-        'Chapter: The annulers (nawāsikh) of the ruling of subject and predicate are of three types. The first is kāna, amsā, aṣbaḥa, aḍḥā, ẓalla, bāta, ṣāra, laysa, mā zāla, mā fatiʾa, mā infakka, mā bariḥa, and mā dāma: they keep the subject nominative as their noun (ism) and put the predicate in the accusative as their predicate (khabar), as in "wa kāna rabbuka qadīran" (and your Lord is ever Capable). [Note: source text reads "المبتداء" for "المبتدأ".]',
+        'Chapter: The annulers (nawāsikh) of the ruling of subject and predicate are of three types. The first is kāna, amsā, aṣbaḥa, aḍḥā, ẓalla, bāta, ṣāra, laysa, mā zāla, mā fatiʾa, mā infakka, mā bariḥa, and mā dāma: they keep the subject nominative as their noun (ism) and put the predicate in the accusative as their predicate (khabar), as in "wa kāna rabbuka qadīran" (and your Lord is ever Capable).',
         'chapter|the-annulers|for-ruling-of|the-subject|and-the-predicate|three|types|first-of-them|kāna|and-amsā|and-aṣbaḥa|and-aḍḥā|and-ẓalla|and-bāta|and-ṣāra|and-laysa|and-mā|zāla|and-mā|fatiʾa|and-mā|infakka|and-mā|bariḥa|and-mā|dāma|so-they-make-rafʿ|the-subject|as-noun|for-them|and-make-naṣb|the-predicate|as-khabar|for-them|such-as|and-was|your-Lord|Capable',
     ),
     # Ch 34 p0 (8 words)
@@ -140,13 +140,13 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 39 (64 words)
     (
         39, 0,
-        'The third group is the verbs of the heart: ẓanna, raʾā, ḥasiba, darā, khāla, zaʿama, wajada, and ʿalima. They take both subject and predicate as two direct objects — as in "raʾaytu Allāha akbara kulli shayʾin" (I saw Allah to be greater than everything). They are preferentially suspended (ilghāʾ) when placed last ("al-qawmu fī atharī ẓanantu"), and equally suspended or active when placed in the middle ("wa fī al-arājīzi khiltu al-luʾma wa-l-khawara"). If followed by negative mā/lā/in, the emphatic lām al-ibtidāʾ, an oath, or an interrogative, their overt government is obligatorily suspended — called taʿlīq — as in "li-naʿlama ayyu al-ḥizbayni aḥṣā." [Note: source text reads "فتنصبها" for "فتنصبهما" and "وسمى" for "وسُمِّيَ".]',
+        'The third group is the verbs of the heart: ẓanna, raʾā, ḥasiba, darā, khāla, zaʿama, wajada, and ʿalima. They take both subject and predicate as two direct objects — as in "raʾaytu Allāha akbara kulli shayʾin" (I saw Allah to be greater than everything). They are preferentially suspended (ilghāʾ) when placed last ("al-qawmu fī atharī ẓanantu"), and equally suspended or active when placed in the middle ("wa fī al-arājīzi khiltu al-luʾma wa-l-khawara"). If followed by negative mā/lā/in, the emphatic lām al-ibtidāʾ, an oath, or an interrogative, their overt government is obligatorily suspended — called taʿlīq — as in "li-naʿlama ayyu al-ḥizbayni aḥṣā."',
         'the-third|ẓanna|and-raʾā|and-ḥasiba|and-darā|and-khāla|and-zaʿama|and-wajada|and-ʿalima|the-heart-verbs|so-they-make-both-naṣb|two-objects|such-as|I-saw|Allah|greater-than|every|thing|and-are-cancelled|preferably|if|delayed|such-as|the-folk|in|my-track|I-thought|and-equally|if|inserted-mid|such-as|and-in|the-rajaz-poems|I-imagined|meanness|and-weakness|and-if|follow-them|mā|or|lā|or|in|the-negatives|or|lām-of|inception|or|the-oath|or|the-interrogative|is-void|their-action|in|the-wording|obligatorily|and-is-called|that|taʿlīq|such-as|so-we-know|which-of|the-two-groups|counted',
     ),
     # Ch 40 (121 words)
     (
         40, 0,
-        'Chapter: The subject of a verb (fāʿil) is nominative — as in "qāma Zaydun" (Zayd stood) and "māta ʿAmrun" (ʿAmr died). Its governor cannot follow it, nor does it take a dual or plural marker: one says "qāma rajulāni, wa rijālun, wa nisāʾun" just as one says "qāma rajulun"; forms like "yataʿāqabūna fīkum malāʾikatun bi-l-layli" and "a-wa mukhrijīhim" are anomalous. A feminine marker attaches to the verb if the subject is feminine ("qāmat Hindun," "ṭalaʿat al-shamsu"). Either form is allowed with an overt figuratively feminine noun ("qad jāʾatkum mawʿiẓatun… qad jāʾakum bayyinatun"), a separated truly feminine noun ("ḥaḍarat al-qāḍiya imraʾatun"), an attached feminine noun in niʿma/biʾsa ("niʿmat al-marʾatu Hindun"), and broken plurals ("qālat al-aʿrābu") — except sound plurals, which behave like their singulars ("qāma al-Zaydūna," "qāmat al-Hindātu"). "Mā qāmat illā Hindun" is barred in prose because the true subject is an omitted masculine ("nobody"); similarly omitted in "aw iṭʿāmun fī yawmin dhī masghabatin yatīman," "quḍiya al-amru," and "asmiʿ bihim wa abṣir" — and omitted nowhere else. [Note: source text reads "موظعة" for "موعظة", "بنة" for "بينة", and "غرهن" for "غيرهن".]',
+        'Chapter: The subject of a verb (fāʿil) is nominative — as in "qāma Zaydun" (Zayd stood) and "māta ʿAmrun" (ʿAmr died). Its governor cannot follow it, nor does it take a dual or plural marker: one says "qāma rajulāni, wa rijālun, wa nisāʾun" just as one says "qāma rajulun"; forms like "yataʿāqabūna fīkum malāʾikatun bi-l-layli" and "a-wa mukhrijīhim" are anomalous. A feminine marker attaches to the verb if the subject is feminine ("qāmat Hindun," "ṭalaʿat al-shamsu"). Either form is allowed with an overt figuratively feminine noun ("qad jāʾatkum mawʿiẓatun… qad jāʾakum bayyinatun"), a separated truly feminine noun ("ḥaḍarat al-qāḍiya imraʾatun"), an attached feminine noun in niʿma/biʾsa ("niʿmat al-marʾatu Hindun"), and broken plurals ("qālat al-aʿrābu") — except sound plurals, which behave like their singulars ("qāma al-Zaydūna," "qāmat al-Hindātu"). "Mā qāmat illā Hindun" is barred in prose because the true subject is an omitted masculine ("nobody"); similarly omitted in "aw iṭʿāmun fī yawmin dhī masghabatin yatīman," "quḍiya al-amru," and "asmiʿ bihim wa abṣir" — and omitted nowhere else.',
         'chapter|the-subject|nominative|like|stood|Zayd|and-died|ʿAmr|and-not|is-delayed|its-governor|from-it|and-not|joins-it|mark-of|dual|and-not|plural|rather|is-said|stood|two-men|and-men|and-women|just-as|is-said|stood|a-man|and-anomalous|take-turns|among-you|angels|at-night|or|expelling-them|and-joins-it|mark-of|feminine|if|was|feminine|like|stood-f|Hind|and-rose-f|the-sun|and-both-allowed|the-two-ways|in|figurative|feminine|overt|such-as|indeed|came-f-you|an-admonition|from|your-Lord|indeed|came-m-you|a-clear-proof|and-in|the-true|the-separated|such-as|attended|the-judge|a-woman|and-the-attached|in|chapter-of|niʿma|and-biʾsa|such-as|good-is|the-woman|Hind|and-in|the-plural|such-as|said-f|the-Bedouins|except|two-plurals-of|the-sound|so-like-their-singulars|such-as|stood-m|the-Zayds|and-stood-f|the-Hinds|and-only|is-barred|in|the-prose|not|stood-f|except|Hind|because|the-subject|masculine|omitted|like-its-omission|in|such-as|or|feeding|in|a-day|of|famine|an-orphan|and-was-decided|the-matter|and-how-keenly-hear|they|and-see|and-is-barred|in|other-than-them',
     ),
     # Ch 41 (56 words)
@@ -206,7 +206,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 52 (32 words) — Note: Ch. 52 leading prefix 'و' is restored by BookContentParser.parseParagraphs
     (
         52, 0,
-        'The object of purpose (mafʿūl lahu): a verbal noun giving the motive of an action sharing its time and subject — as in "qumtu ijlālan laka" (I stood out of respect for you). If it lacks a condition, it is put in the genitive with a preposition of purpose — as in "khalaqa lakum," "wa innī la-taʿrūnī li-dhikrāki hizzatun," and "fa-jiʾtu wa qad naḍḍat li-nawmin thiyābahā." [Note: source text reads "ووإني" for "وإني".]',
+        'The object of purpose (mafʿūl lahu): a verbal noun giving the motive of an action sharing its time and subject — as in "qumtu ijlālan laka" (I stood out of respect for you). If it lacks a condition, it is put in the genitive with a preposition of purpose — as in "khalaqa lakum," "wa innī la-taʿrūnī li-dhikrāki hizzatun," and "fa-jiʾtu wa qad naḍḍat li-nawmin thiyābahā."',
         'and-the-object|for-it|and-it-is|the-maṣdar|the-causal|for-an-event|sharing-it|time|and-subject|such-as|I-stood|in-honor|for-you|so-if|lacks|the-causal|a-condition|it-is-jarr|with-letter-of|causation|such-as|He-created|for-you|and-indeed-I|surely-seizes-me|for-memory-of-you|a-tremor|and-I-came|and-already|she-stripped|for-sleep|her-clothes',
     ),
     # Ch 53 (45 words)
@@ -236,7 +236,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 57 (31 words)
     (
         57, 0,
-        'Tamyīz is of two kinds: clarifying a single noun (mufrad) and clarifying a relation (nisbah). The specifier of a single noun appears after certain triggers — first, measures, covering three things: area ("jarībun nakhlan"), dry measure ("ṣāʿun tamran"), and weight ("manawāni ʿasalan"). [Note: source text reads "ممرا" for "تمرا" (dates).]',
+        'Tamyīz is of two kinds: clarifying a single noun (mufrad) and clarifying a relation (nisbah). The specifier of a single noun appears after certain triggers — first, measures, covering three things: area ("jarībun nakhlan"), dry measure ("ṣāʿun tamran"), and weight ("manawāni ʿasalan").',
         'the-tamyīz|two-kinds|clarifying|for-a-single|and-clarifying|a-relation|so-clarifier-of|the-single|has|sites|it-falls|after-them|first-of-them|the-measures|and-it-is|expression|of|three|matters|the-areas|like|a-jarīb|of-palms|and-volume|like|a-ṣāʿ|of-dates|and-weight|like|two-manas|of-honey',
     ),
     # Ch 58 (74 words)
@@ -248,7 +248,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 59 (24 words)
     (
         59, 0,
-        'Exception is also made with "ghayr" and "siwā" (taking the genitive after them, while themselves carrying the inflection of the noun after illā); with "khalā," "ʿadā," and "ḥāshā" (governing accusative or genitive); and with "mā khalā," "mā ʿadā," "laysa," and "lā yakūnu" (governing accusative). [Note: source text reads "ونواصب" with an extra leading wāw for "نواصب".]',
+        'Exception is also made with "ghayr" and "siwā" (taking the genitive after them, while themselves carrying the inflection of the noun after illā); with "khalā," "ʿadā," and "ḥāshā" (governing accusative or genitive); and with "mā khalā," "mā ʿadā," "laysa," and "lā yakūnu" (governing accusative).',
         'and-is-excepted|with-ghayr|and-siwā|both-genitive-ops|inflected|with-inflection-of|the-noun|which|after|illā|and-with-khalā|and-ʿadā|and-ḥāshā|accusative-ops|or|genitive-ops|and-with-mā|khalā|and-with-mā|ʿadā|and-laysa|and-not|is|accusative-ops',
     ),
     # Ch 60 (28 words)
@@ -266,13 +266,13 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 63 (40 words)
     (
         63, 0,
-        'Chapter: Seven classes perform the government of a verb. First, the verbal noun-equivalent (ism al-fiʿl) — like hayhāta ("far off!"), ṣah ("hush!"), and way ("how wondrous!"). It cannot be omitted or placed after its complement ("kitāba Allāhi ʿalaykum" is interpreted otherwise), its pronoun does not appear overtly, the imperfect is jussive in the response to an imperative one ("makānaki taḥmadī aw tastarīḥī"), and it does not trigger subjunctive fa-. [Note: source text reads "ووى" for "ووَيْ".]',
+        'Chapter: Seven classes perform the government of a verb. First, the verbal noun-equivalent (ism al-fiʿl) — like hayhāta ("far off!"), ṣah ("hush!"), and way ("how wondrous!"). It cannot be omitted or placed after its complement ("kitāba Allāhi ʿalaykum" is interpreted otherwise), its pronoun does not appear overtly, the imperfect is jussive in the response to an imperative one ("makānaki taḥmadī aw tastarīḥī"), and it does not trigger subjunctive fa-.',
         'chapter|acts|action-of|its-verb|seven|noun-of|the-verb|like-hayhāta|and-ṣah|and-way|meaning|was-far|and-be-silent|and-I-marvel|and-not|is-omitted|and-not|is-delayed|from|its-complement|and-Book-of|Allah|upon-you|interpreted|and-not|appears|its-pronoun|and-takes-jazm|the-imperfect|in|answer-of|the-commanding|of-it|such-as|your-place|you-are-praised|or|you-rest|and-not|takes-naṣb',
     ),
     # Ch 65 (66 words)
     (
         65, 0,
-        'Second is the verbal noun (maṣdar), like ḍarb and ikrām — when a verb with "an" or "mā" can replace it, provided it is not diminutive, pronominalized, counted/bounded, qualified before governing, omitted, separated from its complement, or delayed after it. Governing while annexed is most frequent ("wa law lā dafʿu Allāhi al-nāsa" and "alā inna ẓulma nafsihi al-marʾu bayyinun"); with tanwīn is most analogical ("iṭʿāmun fī yawmin dhī masghabatin yatīman"); and with "al-" is rare ("wa kayfa al-tawaqqī ẓahra mā anta rākibuhu"). [Note: source text reads "أَلا أَن" for "ألا إنَّ".]',
+        'Second is the verbal noun (maṣdar), like ḍarb and ikrām — when a verb with "an" or "mā" can replace it, provided it is not diminutive, pronominalized, counted/bounded, qualified before governing, omitted, separated from its complement, or delayed after it. Governing while annexed is most frequent ("wa law lā dafʿu Allāhi al-nāsa" and "alā inna ẓulma nafsihi al-marʾu bayyinun"); with tanwīn is most analogical ("iṭʿāmun fī yawmin dhī masghabatin yatīman"); and with "al-" is rare ("wa kayfa al-tawaqqī ẓahra mā anta rākibuhu").',
         'and-the-maṣdar|like-striking|and-honoring|if|replaces|its-spot|a-verb|with|an|or|with|mā|and-not|is|diminutive|and-not|pronominalized|and-not|bounded|and-not|qualified|before|the-action|and-not|omitted|and-not|separated|from|the-complement|and-not|delayed|from-it|and-its-action|annexed|more-frequent|such-as|and-if-not|repelling-of|Allah|the-people|and-saying-of|the-poet|lo|indeed|wronging|himself|the-man|clear|and-with-tanwīn|more-analogical|such-as|feeding|in|a-day|of|famine|an-orphan|and-with-al|anomalous|such-as|and-how|guarding|back-of|what|you|riding-it',
     ),
     # Ch 66 (68 words)
@@ -296,7 +296,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 71 (8 words)
     (
         71, 0,
-        'Chapter: The followers (tawābiʿ) — five things follow what precedes them in inflection. [Note: source text reads "التوابيع" for "التوابع".]',
+        'Chapter: The followers (tawābiʿ) — five things follow what precedes them in inflection.',
         'chapter|the-followers|follows|what|before-it|in|its-inflection|five',
     ),
     # Ch 72 (29 words) — Note: Ch. 72 leading prefix 'ا' is restored by BookContentParser.parseParagraphs
@@ -332,13 +332,13 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 78 p0 (22 words)
     (
         78, 0,
-        'Chapter: The barriers to full declension (mawāniʿ al-ṣarf) are nine, gathered in the mnemonic: "verb-pattern, compound, foreignness, definiteness, deviation, description, plural, increase (alif/nūn), feminine" — like Aḥmad, aḥmar, Baʿlabakk, Ibrāhīm, ʿUmar, ukhar, uḥād… [Note: source text reads "تأنيا" for "تأنيثا".]',
+        'Chapter: The barriers to full declension (mawāniʿ al-ṣarf) are nine, gathered in the mnemonic: "verb-pattern, compound, foreignness, definiteness, deviation, description, plural, increase (alif/nūn), feminine" — like Aḥmad, aḥmar, Baʿlabakk, Ibrāhīm, ʿUmar, ukhar, uḥād…',
         'chapter|barriers-of|declension-of|the-noun|are-nine|gathers-them|weight-of|the-compound|foreignness|its-definiteness|deviation|and-description|the-plural|add|feminine|like-Aḥmad|and-red|and-Baʿlabakk|and-Abraham|and-ʿUmar|and-others|and-by-ones',
     ),
     # Ch 78 p1 (98 words)
     (
         78, 1,
-        '…and mawḥid up to four, masājid, danānīr, Salmān, sakrān, Fāṭimah, Ṭalḥah, Zaynab, Salmā, and ṣaḥrāʾ. The alif of femininity and the plural lacking a singular counterpart (ṣīghat muntahā al-jumūʿ) each independently prevent full declension. All others must pair with either adjective-hood (ṣifah) or proper-name-hood (ʿalamiyyah): proper-name-hood is required with compounding, femininity, and foreignness (which also requires being a proper name in the foreign tongue and exceeding three letters); adjective-hood requires originality and not accepting tāʾ marbūṭah — hence ʿuryān, armal, ṣafwān, and arnab ("timid/humble") remain triptotes. Two options are permitted for nouns like Hind (unlike Zaynab, Saqar, and Balkh), and similarly among Tamīm for nouns on faʿāli not ending in rāʾ (like Safāri) and for amsi when specific and nominative (some omit the condition); saḥar is diptote for everyone when a specific adverb. [Note: source text reads "يتأثر" for "يستأثر".]',
+        '…and mawḥid up to four, masājid, danānīr, Salmān, sakrān, Fāṭimah, Ṭalḥah, Zaynab, Salmā, and ṣaḥrāʾ. The alif of femininity and the plural lacking a singular counterpart (ṣīghat muntahā al-jumūʿ) each independently prevent full declension. All others must pair with either adjective-hood (ṣifah) or proper-name-hood (ʿalamiyyah): proper-name-hood is required with compounding, femininity, and foreignness (which also requires being a proper name in the foreign tongue and exceeding three letters); adjective-hood requires originality and not accepting tāʾ marbūṭah — hence ʿuryān, armal, ṣafwān, and arnab ("timid/humble") remain triptotes. Two options are permitted for nouns like Hind (unlike Zaynab, Saqar, and Balkh), and similarly among Tamīm for nouns on faʿāli not ending in rāʾ (like Safāri) and for amsi when specific and nominative (some omit the condition); saḥar is diptote for everyone when a specific adverb.',
         'and-by-ones|to|the-four|and-mosques|and-dinars|and-Salmān|and-drunk|and-Fāṭimah|and-Ṭalḥah|and-Zaynab|and-Salmā|and-desert|so-alif-of|the-feminine|and-the-plural|which|no|counterpart|to-it|in|the-singulars|each|of-them-both|acts-alone|with-prevention|and-the-rest|no|escape|from|joining|every|cause|of-them|to-adjective|or|proper-name|and-is-required|proper-name|with|compounding|and-feminine|and-foreignness|and-condition-of|foreignness|proper-name|in|the-foreign|and-exceeding|upon|the-three|and-the-adjective|its-originality|and-non|accepting-it|the-tāʾ|so-naked|and-widower|and-ṣafwān|and-arnab|meaning|hard|and-humble|declinable|and-is-allowed|in|such-as|Hind|two-ways|contrary|to-Zaynab|and-Saqar|and-Balkh|and-like-ʿUmar|among|Tamīm|chapter-of|Ḥadhāmi|if|not|ends|with-rāʾ|like-Safāri|and-yesterday|specific|if|was|nominative|and-some-of-them|not|stipulated|in-both|and-dawn|among|all|if|was|adverb|specific',
     ),
     # Ch 88 (78 words)
@@ -356,7 +356,7 @@ REMAINING_MATN_ENTRIES: list[tuple[int, int, str, str]] = [
     # Ch 90 (53 words)
     (
         90, 0,
-        'Section: The hamzah of "ism" (with kasrah or ḍammah), "ist," "ibn," "ibnum," "ibnah," "imriʾ," "imraʾah" (and their duals), "ithnayn," "ithnatayn," "al-ghulām," and "aymunu Allāhi" in oaths (with fatḥah on both, or kasrah in aymun) is a connecting hamzah (hamzat waṣl) — pronounced at the start and dropped in continuous speech. Likewise the hamzah of past verbs exceeding four letters (like istakhraja), their imperatives, and their verbal nouns; and the imperative of triliterals — with ḍammah in uqtul, ughzu, ughzī, and with kasrah in iḍrib, imshū, idhhab, like the rest. [Note: source text repeats "وأمره ومصدره" twice and reads "بضمهن" for "بضمها".]',
-        'section|hamzah-of|name|with-kasrah|and-ḍammah|and-ist|and-son|and-ibnum|and-daughter|and-man|and-woman|and-their-duals|and-two-m|and-two-f|and-the-servant|and-oath-of|Allah|in|the-oath|with-fatḥah-both|or|with-kasrah|in|aymun|hamzah-of|connection|i.e.|is-kept|starting|and-is-dropped|connecting|and-likewise|hamzah-of|the-past|exceeding|four|letters|like-extracted|and-its-imperative|and-its-maṣdar|and-its-imperative|and-its-maṣdar|and-command-of|the-triliteral|like-kill|and-raid|and-raid-f|with-their-ḍammah|and-strike|and-walk-pl|and-go|with-kasrah|like-the-rest',
+        'Section: The hamzah of "ism" (with kasrah or ḍammah), "ist," "ibn," "ibnum," "ibnah," "imriʾ," "imraʾah" (and their duals), "ithnayn," "ithnatayn," "al-ghulām," and "aymunu Allāhi" in oaths (with fatḥah on both, or kasrah in aymun) is a connecting hamzah (hamzat waṣl) — pronounced at the start and dropped in continuous speech. Likewise the hamzah of past verbs exceeding four letters (like istakhraja), their imperatives, and their verbal nouns; and the imperative of triliterals — with ḍammah in uqtul, ughzu, ughzī, and with kasrah in iḍrib, imshū, idhhab, like the rest.',
+        'section|hamzah-of|name|with-kasrah|and-ḍammah|and-ist|and-son|and-ibnum|and-daughter|and-man|and-woman|and-their-duals|and-two-m|and-two-f|and-the-servant|and-oath-of|Allah|in|the-oath|with-fatḥah-both|or|with-kasrah|in|aymun|hamzah-of|connection|i.e.|is-kept|starting|and-is-dropped|connecting|and-likewise|hamzah-of|the-past|exceeding|four|letters|like-extracted|and-its-imperative|and-its-maṣdar|and-command-of|the-triliteral|like-kill|and-raid|and-raid-f|with-their-ḍammah|and-strike|and-walk-pl|and-go|with-kasrah|like-the-rest',
     ),
 ]

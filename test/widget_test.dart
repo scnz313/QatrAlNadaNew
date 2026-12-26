@@ -514,7 +514,7 @@ void main() {
       final resources = await StudyResourcesRepository().load();
       final chapters = await BookRepository().loadChapters();
 
-      expect(resources.glossary.length, greaterThanOrEqualTo(60));
+      expect(resources.glossary.length, greaterThanOrEqualTo(125));
       expect(resources.lexicon.length, greaterThanOrEqualTo(3000));
 
       // Verify stem stripping + glossary lookup
@@ -525,6 +525,10 @@ void main() {
       final hit2 = resources.lookupWord('وبالتنوين');
       expect(hit2.glossaryTerm, isNotNull);
       expect(hit2.matchedViaStem, isTrue);
+
+      final hit3 = resources.lookupWord('المستتر');
+      expect(hit3.glossaryTerm, isNotNull);
+      expect(hit3.glossaryTerm!.english, contains('Covert'));
 
       // Verify Ch. 1–5 complete + ALL 60 verified Matn paragraphs align verbatim 1:1 with canonical tokens
       var verifiedParagraphs = 0;
@@ -676,6 +680,51 @@ void main() {
           reason: 'inkMuted/canvas AA contrast failed for $mode',
         );
       }
+    });
+
+    testWidgets(
+        'FlashcardsScreen opens from Library, reveals card, and advances',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+
+      final chapters =
+          await tester.runAsync(() => BookRepository().loadChapters());
+      final resources =
+          await tester.runAsync(() => StudyResourcesRepository().load());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            chaptersProvider.overrideWith((ref) async => chapters!),
+            studyResourcesProvider.overrideWith((ref) async => resources!),
+          ],
+          child: const QatrAlNadaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Navigate Home -> Library -> Flashcards
+      await tester.tap(find.byTooltip('المكتبة والعلامات'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('المراجعة بالبطاقات'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('المراجعة بالبطاقات'), findsOneWidget);
+      expect(find.text('انقر البطاقة لإظهار الجواب'), findsWidgets);
+
+      // Tap reveal button -> shows Got it / Review again
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pumpAndSettle();
+      expect(find.text('أتقنتها'), findsOneWidget);
+      expect(find.text('إعادة لاحقاً'), findsOneWidget);
+
+      await tester.tap(find.text('أتقنتها'));
+      await tester.pumpAndSettle();
+      expect(find.text('انقر البطاقة لإظهار الجواب'), findsWidgets);
     });
   });
 }

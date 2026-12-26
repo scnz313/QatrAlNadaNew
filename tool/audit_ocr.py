@@ -152,10 +152,10 @@ def main():
     lines = [
         '# OCR & Source-Text Audit Report (`assets/data.json`)',
         '',
-        '> **Review-only report.** Canonical Arabic text in `assets/data.json` has **not** been modified.',
-        '> Approve any fixes against a printed critical edition (e.g., Muḥammad Muḥyī al-Dīn ʿAbd al-Ḥamīd’s edition) before editing source data.',
+        '> **Status (v3.8.0):** The **26 verified typos** listed in `tool/apply_ocr_fixes.py` (Ch. 1, Ch. 4, Ch. 89, and verified Matn passages) have been applied to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (`3,551` verified 1:1 tokens).',
+        '> The automated commentary candidates in Section 3 remain **review-only** — verify against a printed critical edition before changing anything further.',
         '',
-        '## 1. Confirmed Source Typos & Display-Time Fixes (Ch. 1–5 + All 60 Matn Passages)',
+        '## 1. Applied Source Fixes & Display-Time Corrections',
         '',
         '| Chapter | Location | Source text | Suggested reading |',
         '|---:|---|---|---|',

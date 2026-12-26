@@ -11,6 +11,7 @@ import '../../data/book_catalog.dart';
 import '../../data/models/book_models.dart';
 import '../../state/providers.dart';
 import '../reader/widgets/highlight_note_dialog.dart';
+import 'flashcards_screen.dart';
 
 enum _NoteKindFilter { all, highlights, notes }
 
@@ -93,7 +94,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                     ),
                   ),
+                  AgyCircleButton(
+                    icon: Icons.style_outlined,
+                    tooltip: t.studyFlashcards,
+                    size: 36,
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => FlashcardsScreen(
+                            onOpenChapter: (idx, {targetHighlightId}) {
+                              widget.onOpenChapter(
+                                idx,
+                                targetHighlightId: targetHighlightId,
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   if (_tabIndex == 1) ...[
+                    const SizedBox(width: 8),
                     chaptersAsync.maybeWhen(
                       data: (chapters) => Row(
                         mainAxisSize: MainAxisSize.min,

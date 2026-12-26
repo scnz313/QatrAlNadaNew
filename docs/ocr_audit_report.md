@@ -1,9 +1,9 @@
 # OCR & Source-Text Audit Report (`assets/data.json`)
 
-> **Review-only report.** Canonical Arabic text in `assets/data.json` has **not** been modified.
-> Approve any fixes against a printed critical edition (e.g., Muḥammad Muḥyī al-Dīn ʿAbd al-Ḥamīd’s edition) before editing source data.
+> **Status (v3.8.0):** The **26 verified typos** listed in `tool/apply_ocr_fixes.py` (Ch. 1, Ch. 4, Ch. 89, and verified Matn passages) have been applied to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (`3,551` verified 1:1 tokens).
+> The automated commentary candidates in Section 3 remain **review-only** — verify against a printed critical edition before changing anything further.
 
-## 1. Confirmed Source Typos & Display-Time Fixes (Ch. 1–5 + All 60 Matn Passages)
+## 1. Applied Source Fixes & Display-Time Corrections
 
 | Chapter | Location | Source text | Suggested reading |
 |---:|---|---|---|
@@ -37,20 +37,18 @@
 
 ## 2. Stray Characters & Doubled-Waw Prefix Candidates
 
-Total flagged: **2**
+Total flagged: **1**
 
 | Chapter | Para | Token | Reason |
 |---:|---:|---|---|
-| 52 | 0 | `ووإني` | possible doubled waw prefix |
 | 89 | 1 | `ووإن` | possible doubled waw prefix |
 
 ## 3. Automated Commentary Candidates (Edit-Distance 1 from Frequent Book Terms)
 
-Showing **120** of **238** singleton tokens not in the offline lexicon/glossary that sit 1 character away from a frequent term in the book. *(Many may be valid inflected forms, proper names, or poetic quotes — verify manually before changing anything.)*
+Showing **120** of **236** singleton tokens not in the offline lexicon/glossary that sit 1 character away from a frequent term in the book. *(Many may be valid inflected forms, proper names, or poetic quotes — verify manually before changing anything.)*
 
 | Chapter | Para | Token | Nearest frequent form (count) | Context |
 |---:|---:|---|---|---|
-| 1 | 0 | `فضاله` | `فضله` (8) | انتصب لشكر فضاله وَالصَّلَاة وَالسَّلَام |
 | 1 | 0 | `وَإِلَيْهِ` | `اليه` (52) | عَلَيْهِ توكلت وَإِلَيْهِ أنيب |
 | 2 | 0 | `لِمَعْنى` | `معني` (43) | لفظ وضع لِمَعْنى مُفْرد قلت |
 | 3 | 1 | `وكأحد` | `واحد` (46) | لُغَة الْحِجَازِيِّينَ وكأحد عشر وأخواته |
@@ -62,7 +60,7 @@ Showing **120** of **238** singleton tokens not in the offline lexicon/glossary 
 | 6 | 0 | `بِدُخُول` | `دخول` (8) | على ذَلِك بِدُخُول حرف الْجَرّ |
 | 7 | 0 | `وقبوله` | `وقوله` (23) | على الطّلب وقبوله يَاء المخاطبة |
 | 7 | 1 | `لَفظهَا` | `لفظا` (14) | وَلَا يخْتَلف لَفظهَا بِحَسب من |
-| 7 | 1 | `وهلما` | `ولما` (21) | فَتَقول هَلُمَّ وهلما وهلموا وهلممن |
+| 7 | 1 | `وهلما` | `ولما` (22) | فَتَقول هَلُمَّ وهلما وهلموا وهلممن |
 | 7 | 1 | `دالان` | `الان` (10) | بِدَلِيل أَنَّهُمَا دالان على الطّلب |
 | 8 | 0 | `الأحرف` | `الحرف` (13) | ذكرت هَذِه الأحرف بساطا وتمهيدا |
 | 8 | 0 | `أصولا` | `اولا` (8) | كَانَت كلهَا أصولا نَحْو دحرج |
@@ -103,7 +101,7 @@ Showing **120** of **238** singleton tokens not in the offline lexicon/glossary 
 | 24 | 2 | `وَضمير` | `ضمير` (22) | ضمير الْمُخَاطب وَضمير الْمُخَاطب أعرف |
 | 24 | 2 | `وكانه` | `وكان` (21) | نَحْو كنته وكانه زيد فَقَالَ |
 | 25 | 1 | `فالأؤل` | `فالاول` (35) | وَعلم جنس فالأؤل كزيد وَعَمْرو |
-| 26 | 0 | `وَفِيمَا` | `فيما` (18) | من مُدَّة وَفِيمَا تقدمته هَا |
+| 26 | 0 | `وَفِيمَا` | `فيما` (18) | من مَدَّهُ وَفِيمَا تقدمته هَا |
 | 26 | 1 | `بِالْفَضْلِ` | `بالفعل` (17) | حكى الْفراء بِالْفَضْلِ ذُو فَضلكُمْ |
 | 26 | 1 | `وَخَمْسَة` | `خمسه` (17) | ثَلَاث استعمالات وَخَمْسَة مبدوءة بِالتَّاءِ |
 | 27 | 2 | `السَّمَاء` | `الاسماء` (29) | وَذُو فِي السَّمَاء عرسة وَقَالَ |
@@ -124,7 +122,6 @@ Showing **120** of **238** singleton tokens not in the offline lexicon/glossary 
 | 31 | 13 | `مبتدآت` | `مبتدا` (35) | هَذِه الْآيَة مبتدآت أَي وَهُوَ |
 | 31 | 15 | `أأنتم` | `انتم` (12) | تَعَالَى قل أأنتم أعلم أم |
 | 31 | 15 | `جوابي` | `جواب` (10) | الْخَبَر قبل جوابي لَوْلَا وَالْقسم |
-| 32 | 0 | `المبتداء` | `المبتدا` (43) | النواسخ لحكم المبتداء وَالْخَبَر ثَلَاثَة |
 | 33 | 1 | `منهلا` | `منها` (39) | وَلَا زَالَ منهلا بجرعائك الْقطر |
 | 33 | 9 | `الْحرفِي` | `الحرف` (13) | بَين الْمَوْصُول الْحرفِي وصلته وَذَلِكَ |
 | 33 | 9 | `الأسمي` | `الاسم` (78) | فِي الْمَوْصُول الأسمي غير الْألف |
@@ -147,6 +144,7 @@ Showing **120** of **238** singleton tokens not in the offline lexicon/glossary 
 | 39 | 7 | `وليسا` | `وليس` (45) | وينطقون خَبره وليسا مَفْعُولا أَولا |
 | 39 | 8 | `عَاملا` | `عامل` (19) | الْمحل وَلَيْسَ عَاملا فِي اللَّفْظ |
 | 39 | 8 | `مُطلقَة` | `مطلقا` (25) | مُزَوّجَة وَلَا مُطلقَة وَالْمَرْأَة الْمُعَلقَة |
+| 40 | 0 | `غيرهن` | `غيره` (10) | وَيمْتَنع فِي غيرهن |
 | 40 | 2 | `بفاعل` | `فاعل` (32) | قَامَ فَلَيْسَ بفاعل لِأَن الْفِعْل |
 | 40 | 3 | `فَأعْلم` | `فاعل` (32) | عرفت الْفَاعِل فَأعْلم أَن لَهُ |
 | 40 | 5 | `بعدهمَا` | `بعدها` (27) | أَن يَأْتِي بعدهمَا قَالَ الله |
@@ -170,3 +168,4 @@ Showing **120** of **238** singleton tokens not in the offline lexicon/glossary 
 | 46 | 2 | `بِأَحْسَن` | `احسن` (17) | قلبِي متيم بِأَحْسَن من صلى |
 | 46 | 7 | `تفعلي` | `فعلي` (13) | أم لَا تفعلي بِالضَّمِّ وَقُرِئَ |
 | 46 | 7 | `غُلَاما` | `غلام` (14) | الْخَامِسَة يَا غُلَاما بقلب الكسرة |
+| 47 | 0 | `الظريف` | `الظرف` (11) | يَا زيد الظريف بِالرَّفْع والظريف |

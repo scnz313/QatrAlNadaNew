@@ -389,6 +389,32 @@ class AppStrings {
       ? 'Offline glossary & dictionary entries include Wiktionary Arabic→English data via Kaikki.org (CC BY-SA 4.0) and an in-house classical Nahw terminology glossary. Pilot English sentences and word-by-word glosses are AI-assisted study drafts.'
       : 'يعتمد المعجم المحلي على بيانات Wiktionary العربية-الإنجليزية عبر Kaikki.org (CC BY-SA 4.0) إلى جانب معجم مصطلحات نحوية مُعدّ للكتاب. الجمل والترجمة الحرفية التجريبية مسودات دراسية آلية غير محقّقة.';
 
+  // Flashcards / Study Review
+  String get studyFlashcards => isEn ? 'Flashcards' : 'المراجعة بالبطاقات';
+  String get flashcardsGlossary => isEn ? 'Glossary' : 'المصطلحات';
+  String get flashcardsNotes => isEn ? 'My notes' : 'حواشيّ';
+  String get flashcardsAll => isEn ? 'All' : 'الكل';
+  String get tapToReveal =>
+      isEn ? 'Tap card to reveal' : 'انقر البطاقة لإظهار الجواب';
+  String get reviewAgain => isEn ? 'Review again' : 'إعادة لاحقاً';
+  String get gotIt => isEn ? 'Got it' : 'أتقنتها';
+  String get sessionCompleteTitle =>
+      isEn ? 'Session complete' : 'انتهت جلسة المراجعة';
+  String sessionCompleteBody(int count, {required bool useArabicIndic}) {
+    final n =
+        ArabicTextUtils.formatNumber(count, useArabicIndic: useArabicIndic);
+    return isEn ? 'You reviewed $n cards.' : 'راجعت $n بطاقة.';
+  }
+
+  String get restartSession => isEn ? 'Restart' : 'إعادة البدء';
+  String get emptyFlashcardsTitle =>
+      isEn ? 'No cards yet' : 'لا توجد بطاقات بعد';
+  String get emptyFlashcardsNotesBody => isEn
+      ? 'Highlight text or add a note while reading to review it here.'
+      : 'ظلّل عبارة أو أضف حاشية أثناء القراءة لمراجعتها هنا.';
+  String get openSourceChapter => isEn ? 'Open chapter' : 'فتح الفصل';
+  String get shuffleCards => isEn ? 'Shuffle' : 'ترتيب عشوائي';
+
   String colorLabel(String token) {
     switch (token) {
       case 'blue':

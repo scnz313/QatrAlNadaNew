@@ -1,6 +1,6 @@
 # OCR & Source-Text Audit Report (`assets/data.json`)
 
-> **Status (v3.9.0):** **58 verified typos** listed in `tool/apply_ocr_fixes.py` (26 in v3.8.0 + 32 in v3.9.0, including Ch. 89 `ووإن` and verified Ch. 6–15 / top commentary fixes) have been applied to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (`7,163` verified 1:1 tokens).
+> **Status (v4.0.0):** **68 verified typos** listed in `tool/apply_ocr_fixes.py` (26 in v3.8.0 + 32 in v3.9.0 + 10 in v4.0.0) have been applied idempotently to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (**391/391 paragraphs, 36,740 verified 1:1 tokens across all 90 chapters**).
 > The automated commentary candidates in Section 3 remain **review-only** — verify against a printed critical edition before changing anything further.
 
 ## 1. Applied Source Fixes & Display-Time Corrections
@@ -43,7 +43,7 @@ _None found._
 
 ## 3. Automated Commentary Candidates (Edit-Distance 1 from Frequent Book Terms)
 
-Showing **120** of **235** singleton tokens not in the offline lexicon/glossary that sit 1 character away from a frequent term in the book. *(Many may be valid inflected forms, proper names, or poetic quotes — verify manually before changing anything.)*
+Showing **120** of **227** singleton tokens not in the offline lexicon/glossary that sit 1 character away from a frequent term in the book. *(Many may be valid inflected forms, proper names, or poetic quotes — verify manually before changing anything.)*
 
 | Chapter | Para | Token | Nearest frequent form (count) | Context |
 |---:|---:|---|---|---|
@@ -147,7 +147,7 @@ Showing **120** of **235** singleton tokens not in the offline lexicon/glossary 
 | 41 | 1 | `اختلت` | `اختلف` (10) | النَّاس سيرته اختلت السجعة وَالثَّالِث |
 | 41 | 2 | `معنيا` | `معني` (43) | مَا دَامَ معنيا بِذكر قلبه |
 | 42 | 1 | `ارحمه` | `رحمه` (12) | واللهم عَبدك ارحمه وَإِنَّمَا يتَرَجَّح |
-| 42 | 1 | `وَالزَّانِي` | `والثاني` (79) | تَعَالَى الزَّانِيَة وَالزَّانِي فاجلدوا كل |
+| 42 | 1 | `وَالزَّانِي` | `والثاني` (80) | تَعَالَى الزَّانِيَة وَالزَّانِي فاجلدوا كل |
 | 42 | 1 | `بِغَيْرِهِ` | `بغير` (15) | مخبر عَنهُ بِغَيْرِهِ من جملَة |
 | 42 | 1 | `فاعطه` | `فاعله` (8) | زيد فَقير فاعطه وخَالِد مكسور |
 | 42 | 1 | `فَتكون` | `تكون` (54) | عمرا أكرمته فَتكون قد عطفت |
@@ -164,6 +164,6 @@ Showing **120** of **235** singleton tokens not in the offline lexicon/glossary 
 | 46 | 7 | `تفعلي` | `فعلي` (13) | أم لَا تفعلي بِالضَّمِّ وَقُرِئَ |
 | 46 | 7 | `غُلَاما` | `غلام` (14) | الْخَامِسَة يَا غُلَاما بقلب الكسرة |
 | 47 | 0 | `الظريف` | `الظرف` (11) | يَا زيد الظريف بِالرَّفْع والظريف |
-| 47 | 4 | `وَقَاتل` | `وقال` (62) | والمضاف إِلَيْهِ وَقَاتل الْمبرد حذف |
 | 49 | 2 | `يزيدا` | `زيدا` (100) | كَقَوْلِه يَا يزيدا لآمل نيل |
 | 51 | 2 | `الْحلف` | `الالف` (38) | الألية هِيَ الْحلف وَالْقعُود هُوَ |
+| 51 | 2 | `فَكَلَام` | `كلام` (11) | جد جده فَكَلَام الثَّانِي وجده |

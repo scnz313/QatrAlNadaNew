@@ -510,7 +510,7 @@ void main() {
     });
 
     test(
-        'StudyResources loads Nahw glossary, Kaikki lexicon, and Ch. 1–15 + all Matn 1:1 translations',
+        'StudyResources loads Nahw glossary, Kaikki lexicon, and all 90 chapters (391 paragraphs) 1:1 translations',
         () async {
       final resources = await StudyResourcesRepository().load();
       final chapters = await BookRepository().loadChapters();
@@ -531,16 +531,24 @@ void main() {
       expect(hit3.glossaryTerm, isNotNull);
       expect(hit3.glossaryTerm!.english, contains('Covert'));
 
-      // Verify v3.9.0 OCR corrections are present
+      // Verify v3.9.0 & v4.0.0 OCR corrections are present
       expect(chapters[88].paragraphs[1], contains('وإن شَجَرَة'));
       expect(chapters[88].paragraphs[1], isNot(contains('ووإن')));
       expect(chapters[9].paragraphs[1], isNot(contains('لَيْسَ لَيْسَ')));
       expect(chapters[12].paragraphs[2], isNot(contains('الزول')));
       expect(chapters[17].paragraphs[18], contains('الطلبيتين'));
+      expect(chapters[46].paragraphs[4], contains('وَقَالَ الْمبرد'));
+      expect(chapters[69].paragraphs[1], contains('الأفضلون'));
+      expect(chapters[71].paragraphs[7], contains('سيبويه'));
+      expect(chapters[74].paragraphs[2], contains('جاء زيد'));
+      expect(chapters[74].paragraphs[10], contains('الهمزة'));
+      expect(chapters[86].paragraphs[0], contains('وتأثير الثَّالِث'));
+      expect(chapters[87].paragraphs[1], contains('الشاعر'));
 
-      // Verify Ch. 1–15 complete + ALL remaining verified Matn paragraphs align verbatim 1:1
+      // Verify ALL 90 chapters / 391 paragraphs align verbatim 1:1 with canonical tokens
       var verifiedParagraphs = 0;
-      for (int chIdx = 0; chIdx < 15; chIdx++) {
+      var verifiedWords = 0;
+      for (int chIdx = 0; chIdx < chapters.length; chIdx++) {
         final paras = chapters[chIdx].paragraphs;
         for (int pIdx = 0; pIdx < paras.length; pIdx++) {
           final tr = resources.translationFor(chIdx, pIdx);
@@ -554,28 +562,11 @@ void main() {
             reason: 'Word-by-word misalignment in ch${chIdx + 1} p$pIdx',
           );
           verifiedParagraphs++;
+          verifiedWords += rawTokens.length;
         }
       }
-      for (final entry in BookCatalog.verifiedMatnParagraphCounts.entries) {
-        if (entry.key <= 15) continue;
-        final chIdx = entry.key - 1;
-        final paras = chapters[chIdx].paragraphs;
-        final count = entry.value.clamp(0, paras.length);
-        for (int pIdx = 0; pIdx < count; pIdx++) {
-          final tr = resources.translationFor(chIdx, pIdx);
-          expect(tr, isNotNull,
-              reason: 'Missing Matn translation ch${entry.key} p$pIdx');
-          expect(tr!.english, isNotEmpty);
-          final rawTokens = paras[pIdx].split(' ');
-          expect(
-            tr.wordGlosses.map((e) => e.$1).toList(),
-            equals(rawTokens),
-            reason: 'Matn word-by-word misalignment in ch${entry.key} p$pIdx',
-          );
-          verifiedParagraphs++;
-        }
-      }
-      expect(verifiedParagraphs, equals(92));
+      expect(verifiedParagraphs, equals(391));
+      expect(verifiedWords, equals(36740));
     });
 
     testWidgets(

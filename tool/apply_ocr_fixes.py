@@ -78,6 +78,20 @@ FIXES_V390: list[tuple[int, int, str, str]] = [
     (89, 1, 'فَقل بعض من سَمعه', 'فَقَال بعض من سَمعه'),
 ]
 
+# Batch 3 — applied in v4.0.0 (10 fixes from full review of candidates 116–235)
+FIXES_V400: list[tuple[int, int, str, str]] = [
+    (47, 4, 'وَقَاتل الْمبرد', 'وَقَالَ الْمبرد'),
+    (62, 1, 'ان كَانَ امضاف اليه', 'ان كَانَ المضاف اليه'),
+    (70, 1, 'زيد الأفض والزيدان', 'زيد الأفضل والزيدان'),
+    (70, 1, 'والزيدون الأفضون', 'والزيدون الأفضلون'),
+    (72, 7, 'نَص عَلَيْهِ سيويه', 'نَص عَلَيْهِ سيبويه'),
+    (75, 2, 'إِذا قيل جاءزيد', 'إِذا قيل جاء زيد'),
+    (75, 10, 'عادلت الهمة فِي', 'عادلت الهمزة فِي'),
+    (76, 1, 'بَين الأول والثان مُلَابسَة', 'بَين الأول والثاني مُلَابسَة'),
+    (87, 0, 'وتأثير الثُّلُث كتأثير', 'وتأثير الثَّالِث كتأثير'),
+    (88, 1, 'قَول الشاعإ عجب', 'قَول الشاعر عجب'),
+]
+
 
 def main() -> None:
     with open('assets/data.json', encoding='utf-8') as f:
@@ -85,7 +99,7 @@ def main() -> None:
 
     applied = 0
     already = 0
-    for ch_id, p_idx, old, new in [*FIXES, *FIXES_V390]:
+    for ch_id, p_idx, old, new in [*FIXES, *FIXES_V390, *FIXES_V400]:
         content = data[ch_id - 1]['content']
         lines = content.split('\n')
         non_empty_positions = [i for i, l in enumerate(lines) if l.strip()]

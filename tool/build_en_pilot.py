@@ -15,6 +15,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from matn_en_data import REMAINING_MATN_ENTRIES
 from sharh_en_6_15 import SHARH_6_15_ENTRIES
+from sharh_en_16_25 import SHARH_16_25_ENTRIES
+from sharh_en_26_35 import SHARH_26_35_ENTRIES
+from sharh_en_36_45 import SHARH_36_45_ENTRIES
+from sharh_en_46_55 import SHARH_46_55_ENTRIES
+from sharh_en_56_67 import SHARH_56_67_ENTRIES
+from sharh_en_68_78 import SHARH_68_78_ENTRIES
+from sharh_en_79_90 import SHARH_79_90_ENTRIES
 
 with open('assets/data.json', encoding='utf-8') as f:
     DATA = json.load(f)
@@ -154,14 +161,33 @@ def main():
             ch_idx, p_idx, en_text, gloss_str
         )
 
-    # Merge 19 Sharḥ commentary paragraphs for Ch. 6–15 (0-indexed ch_idx).
-    for ch_idx, p_idx, en_text, gloss_str in SHARH_6_15_ENTRIES:
+    # Merge all remaining Sharḥ commentary paragraphs for Ch. 6–90 (0-indexed ch_idx).
+    all_sharh = [
+        *SHARH_6_15_ENTRIES,
+        *SHARH_16_25_ENTRIES,
+        *SHARH_26_35_ENTRIES,
+        *SHARH_36_45_ENTRIES,
+        *SHARH_46_55_ENTRIES,
+        *SHARH_56_67_ENTRIES,
+        *SHARH_68_78_ENTRIES,
+        *SHARH_79_90_ENTRIES,
+    ]
+    for ch_idx, p_idx, en_text, gloss_str in all_sharh:
         ch_key = str(ch_idx)
-        chapters.setdefault(ch_key, {})[str(p_idx)] = pair(
+        p_key = str(p_idx)
+        if p_key in chapters.get(ch_key, {}):
+            raise ValueError(f'Duplicate entry for ch{ch_idx + 1} p{p_idx}')
+        chapters.setdefault(ch_key, {})[p_key] = pair(
             ch_idx, p_idx, en_text, gloss_str
         )
 
     chapters = dict(sorted(chapters.items(), key=lambda kv: int(kv[0])))
+    for ch_idx in range(len(DATA)):
+        p_count = len(paras_of(ch_idx))
+        ch_map = chapters.get(str(ch_idx), {})
+        for p_idx in range(p_count):
+            if str(p_idx) not in ch_map:
+                raise ValueError(f'Missing translation for ch{ch_idx + 1} p{p_idx}')
     matn_chapters_included = sorted({int(k) + 1 for k in chapters.keys()})
 
     os.makedirs('assets/translations', exist_ok=True)
@@ -174,10 +200,10 @@ def main():
     payload = {
         'meta': {
             'status': 'ai_draft_unreviewed',
-            'scope': 'Chapters 1–15 complete (Matn + Sharh) and all 60 verified Matn passages across Chapters 6–90 (parallel English + 1:1 word-by-word glosses)',
+            'scope': 'All 90 chapters complete (Matn + Sharh — 391 paragraphs, parallel English + 1:1 word-by-word glosses)',
             'disclaimer': 'AI-assisted study translation — not scholar-reviewed. Verify key rulings against a printed edition and teacher.',
             'matnComplete': True,
-            'fullCommentaryChapters': list(range(1, 16)),
+            'fullCommentaryChapters': list(range(1, 91)),
             'chaptersIncluded': matn_chapters_included,
             'paragraphCount': total_paras,
             'wordCount': total_wbw,
@@ -186,7 +212,7 @@ def main():
     }
     out_path = 'assets/translations/en_pilot.json'
     with open(out_path, 'w', encoding='utf-8') as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
 
     size_kb = os.path.getsize(out_path) / 1024
     print(

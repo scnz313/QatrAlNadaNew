@@ -358,8 +358,8 @@ class AppStrings {
       ? 'AI draft · not scholar-reviewed'
       : 'مسودة ترجمة آلية · غير محقّقة';
   String get pilotCoverageNote => isEn
-      ? 'Includes complete AI-draft English for Chapters 1–15 and all 60 Matn passages across the book (parallel & word-by-word). Tap any word in any chapter for the offline dictionary.'
-      : 'تشمل المسودة الآلية الفصول ١–١٥ بالكامل وجميع مواضع المتن (٦٠ فقرة) في سائر الكتاب، موازيةً وكلمةً بكلمة. انقر أي كلمة للمعجم الفوري.';
+      ? 'Includes complete AI-draft English for all 90 chapters (Matn + Sharh, 391 paragraphs — parallel & word-by-word). Tap any word for the offline dictionary. Verify key rulings against a printed edition and teacher.'
+      : 'تشمل المسودة الآلية جميع الفصول الـ ٩٠ بالكامل (المتن والشرح، ٣٩١ فقرة، موازيةً وكلمةً بكلمة). انقر أي كلمة للمعجم الفوري. تُراجع المسائل المهمة على طبعة محقّقة ومعلم مختص.';
   String get toggleTranslationTooltip =>
       isEn ? 'Toggle English translation' : 'إظهار/إخفاء الترجمة الإنجليزية';
   String get parallelShort => isEn ? 'Parallel' : 'موازية';
@@ -371,8 +371,8 @@ class AppStrings {
   String get hideFullTranslation =>
       isEn ? 'Hide full translation' : 'إخفاء الترجمة الكاملة';
   String get pilotShortNotice => isEn
-      ? 'Ch. 1–15 & all Matn are translated · tap any word for dictionary.'
-      : 'تمت ترجمة الفصول ١–١٥ وكامل المتن · انقر أي كلمة للمعجم.';
+      ? 'All 90 chapters translated (AI draft) · tap any word for dictionary.'
+      : 'جميع الفصول الـ ٩٠ مترجمة (مسودة آلية) · انقر أي كلمة للمعجم.';
   String get dictionaryTitle =>
       isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
   String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';
@@ -486,8 +486,8 @@ class AppStrings {
   String get editorialFixesTitle =>
       isEn ? 'Typographical corrections' : 'التصحيحات الطباعية';
   String get editorialFixesBody => isEn
-      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85) and restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72).'
-      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة) وأُعيدت ٣ حروف مقتطعة بسبب تقطيع الملف الرقمي (هَذَا، وَالْمَفْعُول، النَّعْت).';
+      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85), restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72), and applied 68 verified OCR typo fixes across the body text (tracked in tool/apply_ocr_fixes.py).'
+      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة)، وأُعيدت ٣ حروف مقتطعة عند حدود التقطيع (هَذَا، وَالْمَفْعُول، النَّعْت)، وصُحّح ٦٨ خطأً طباعياً محققاً في متن الكتاب وشرحه (موثّقة في tool/apply_ocr_fixes.py).';
 
   // Search
   String get recentSearches => isEn ? 'Recent' : 'الأخيرة';

@@ -123,7 +123,7 @@ class ParagraphTranslation {
 /// Loads & queries all offline English study resources (zero network calls):
 /// 1. `assets/nahw_glossary.json` — curated classical grammar terminology.
 /// 2. `assets/lexicon_ar_en.json` — Kaikki.org Wiktionary Arabic→English (CC BY-SA 4.0).
-/// 3. `assets/translations/en_pilot.json` — AI-assisted draft (Ch. 1–15 complete + all 60 Matn passages).
+/// 3. `assets/translations/en_pilot.json` — AI-assisted draft (all 90 chapters, 391 paragraphs).
 class StudyResources {
   final Map<String, NahwGlossaryEntry> glossary;
   final Map<String, List<LexiconEntry>> lexicon;
@@ -266,6 +266,9 @@ class StudyResources {
   }
 }
 
+Map<String, dynamic> _decodeJsonMap(String raw) =>
+    json.decode(raw) as Map<String, dynamic>;
+
 class StudyResourcesRepository {
   StudyResources? _cached;
 
@@ -275,7 +278,7 @@ class StudyResourcesRepository {
     final glossary = <String, NahwGlossaryEntry>{};
     try {
       final raw = await rootBundle.loadString('assets/nahw_glossary.json');
-      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final decoded = _decodeJsonMap(raw);
       final list = decoded['terms'] as List? ?? const [];
       for (final item in list.whereType<Map<String, dynamic>>()) {
         final entry = NahwGlossaryEntry.fromJson(item);
@@ -288,7 +291,7 @@ class StudyResourcesRepository {
     final lexicon = <String, List<LexiconEntry>>{};
     try {
       final raw = await rootBundle.loadString('assets/lexicon_ar_en.json');
-      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final decoded = await compute(_decodeJsonMap, raw);
       final entries = decoded['entries'] as Map<String, dynamic>? ?? const {};
       entries.forEach((k, v) {
         if (v is List) {
@@ -305,7 +308,7 @@ class StudyResourcesRepository {
     try {
       final raw =
           await rootBundle.loadString('assets/translations/en_pilot.json');
-      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final decoded = await compute(_decodeJsonMap, raw);
       final meta = decoded['meta'] as Map<String, dynamic>?;
       status = meta?['status'] as String? ?? status;
       final chapters = decoded['chapters'] as Map<String, dynamic>? ?? const {};

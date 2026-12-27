@@ -152,7 +152,7 @@ def main():
     lines = [
         '# OCR & Source-Text Audit Report (`assets/data.json`)',
         '',
-        '> **Status (v3.9.0):** **58 verified typos** listed in `tool/apply_ocr_fixes.py` (26 in v3.8.0 + 32 in v3.9.0, including Ch. 89 `ووإن` and verified Ch. 6–15 / top commentary fixes) have been applied to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (`7,163` verified 1:1 tokens).',
+        '> **Status (v4.0.0):** **68 verified typos** listed in `tool/apply_ocr_fixes.py` (26 in v3.8.0 + 32 in v3.9.0 + 10 in v4.0.0) have been applied idempotently to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (**391/391 paragraphs, 36,740 verified 1:1 tokens across all 90 chapters**).',
         '> The automated commentary candidates in Section 3 remain **review-only** — verify against a printed critical edition before changing anything further.',
         '',
         '## 1. Applied Source Fixes & Display-Time Corrections',

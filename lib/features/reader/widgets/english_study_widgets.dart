@@ -536,7 +536,7 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
   }
 }
 
-/// Quiet borderless one-line coverage notice on chapters outside Ch. 1–15.
+/// Quiet borderless one-line coverage notice fallback when a paragraph has no translation.
 class PilotCoverageNotice extends StatelessWidget {
   final AppStrings strings;
 

@@ -1,11 +1,13 @@
 {
-    "name": "hello_world",
-    "short_name": "hello_world",
+    "name": "شرح قطر الندى وبلّ الصدى",
+    "short_name": "قطر الندى",
+    "lang": "ar",
+    "dir": "rtl",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0A0A0C",
+    "theme_color": "#3B82F6",
+    "description": "قراءة متقنة لكتاب شرح قطر الندى وبلّ الصدى للإمام ابن هشام الأنصاري",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -92,6 +92,12 @@ FIXES_V400: list[tuple[int, int, str, str]] = [
     (88, 1, 'قَول الشاعإ عجب', 'قَول الشاعر عجب'),
 ]
 
+# Batch 4 — verified in v1.1 (2 indisputable fixes: Q. 34:10 + Ch. 90 duplicate word)
+FIXES_V11: list[tuple[int, int, str, str]] = [
+    (47, 1, 'يَا جبان أَو بِي معته', 'يَا جِبَالُ أَوِّبِي مَعَهُ'),
+    (90, 2, 'فهمزاته همزاته قطع', 'فهمزاته همزات قطع'),
+]
+
 
 def main() -> None:
     with open('assets/data.json', encoding='utf-8') as f:
@@ -99,7 +105,7 @@ def main() -> None:
 
     applied = 0
     already = 0
-    for ch_id, p_idx, old, new in [*FIXES, *FIXES_V390, *FIXES_V400]:
+    for ch_id, p_idx, old, new in [*FIXES, *FIXES_V390, *FIXES_V400, *FIXES_V11]:
         content = data[ch_id - 1]['content']
         lines = content.split('\n')
         non_empty_positions = [i for i, l in enumerate(lines) if l.strip()]

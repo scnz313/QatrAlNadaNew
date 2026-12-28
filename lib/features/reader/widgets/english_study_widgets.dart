@@ -348,6 +348,8 @@ class WordByWordInterlinearView extends StatefulWidget {
   final bool isMatn;
   final StudyResources resources;
   final AppStrings strings;
+  final String? searchQuery;
+  final bool isActiveSearchMatch;
   final ValueChanged<String> onTapWord;
 
   const WordByWordInterlinearView({
@@ -360,6 +362,8 @@ class WordByWordInterlinearView extends StatefulWidget {
     required this.isMatn,
     required this.resources,
     required this.strings,
+    this.searchQuery,
+    this.isActiveSearchMatch = false,
     required this.onTapWord,
   });
 
@@ -371,6 +375,46 @@ class WordByWordInterlinearView extends StatefulWidget {
 class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
   bool _expandedSmooth = false;
 
+  Set<int> _computeMatchedIndices() {
+    final rawQ = widget.searchQuery?.trim() ?? '';
+    if (rawQ.isEmpty) return const {};
+    final normQ = ArabicTextUtils.normalizeForSearch(rawQ);
+    if (normQ.isEmpty) return const {};
+    final qParts =
+        normQ.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (qParts.isEmpty) return const {};
+
+    final normTokens = widget.pairs
+        .map((pair) => ArabicTextUtils.normalizeForSearch(pair.$1))
+        .toList(growable: false);
+    final matched = <int>{};
+    if (qParts.length == 1) {
+      final needle = qParts.first;
+      for (int i = 0; i < normTokens.length; i++) {
+        if (normTokens[i].contains(needle)) {
+          matched.add(i);
+        }
+      }
+      return matched;
+    }
+
+    for (int i = 0; i <= normTokens.length - qParts.length; i++) {
+      bool ok = true;
+      for (int j = 0; j < qParts.length; j++) {
+        if (!normTokens[i + j].contains(qParts[j])) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        for (int j = 0; j < qParts.length; j++) {
+          matched.add(i + j);
+        }
+      }
+    }
+    return matched;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -381,6 +425,7 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
     final hasSmooth =
         widget.smoothEnglish != null && widget.smoothEnglish!.trim().isNotEmpty;
     final autoShowSmooth = hasSmooth && widget.pairs.length <= 45;
+    final matchedIndices = _computeMatchedIndices();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,7 +435,8 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
           child: Wrap(
             spacing: 14,
             runSpacing: 18,
-            children: widget.pairs.map((pair) {
+            children: List.generate(widget.pairs.length, (idx) {
+              final pair = widget.pairs[idx];
               final arRaw = pair.$1;
               final glossDisplay = formatWordGloss(pair.$2);
               final isMarkerToken =
@@ -418,10 +464,19 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
               final isGlossary = widget.resources.glossary.containsKey(
                 ArabicTextUtils.normalizeForSearch(cleaned),
               );
+              final isSearchHit = matchedIndices.contains(idx);
 
               return Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
+                color: isSearchHit ? p.searchMatchBg : Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: isSearchHit && widget.isActiveSearchMatch
+                      ? BorderSide(
+                          color: p.searchMatchInk.withValues(alpha: 0.45),
+                          width: 0.8,
+                        )
+                      : BorderSide.none,
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () =>
@@ -442,12 +497,14 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
                             fontSize: arFontSize,
                             fontWeight: widget.isMatn
                                 ? FontWeight.w700
-                                : (isGlossary
+                                : ((isGlossary || isSearchHit)
                                     ? FontWeight.w600
                                     : FontWeight.w400),
-                            color: widget.isMatn
-                                ? p.readingInkMatn
-                                : (isGlossary ? p.ink : p.readingInk),
+                            color: isSearchHit
+                                ? p.searchMatchInk
+                                : (widget.isMatn
+                                    ? p.readingInkMatn
+                                    : (isGlossary ? p.ink : p.readingInk)),
                             height: 1.38,
                           ),
                         ),
@@ -467,7 +524,7 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
                           style: TextStyle(
                             fontFamily: AppTypography.uiFont,
                             fontSize: 11,
-                            color: p.inkMuted,
+                            color: isSearchHit ? p.searchMatchInk : p.inkMuted,
                             height: 1.25,
                           ),
                         ),
@@ -476,7 +533,7 @@ class _WordByWordInterlinearViewState extends State<WordByWordInterlinearView> {
                   ),
                 ),
               );
-            }).toList(),
+            }),
           ),
         ),
         if (autoShowSmooth)

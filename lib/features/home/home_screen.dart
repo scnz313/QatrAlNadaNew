@@ -276,9 +276,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                               _ChapterListRow(
                                 title: hasResume
-                                    ? chapters[lastIdx].title
+                                    ? s.chapterTitle(chapters[lastIdx])
                                     : s.appTitle,
-                                isArabicTitle: hasResume || s.isAr,
+                                isArabicTitle: s.isAr,
                                 meta: hasResume
                                     ? s.formatPercent(
                                         (progress.lastChapterFraction * 100)
@@ -329,8 +329,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               if (!_collapsedParts.contains(entry.key.number))
                                 for (final ch in entry.value)
                                   _ChapterListRow(
-                                    title: ch.title,
-                                    isArabicTitle: true,
+                                    title: s.chapterTitle(ch),
+                                    isArabicTitle: s.isAr,
                                     meta: ArabicTextUtils.formatNumber(
                                       ch.id,
                                       useArabicIndic: useAr,

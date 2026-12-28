@@ -645,10 +645,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ],
               Expanded(
                 child: Text(
-                  chapter.title,
+                  t.chapterTitle(chapter),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
+                  textDirection: t.lang.textDirection,
                   textAlign: Directionality.of(context) == TextDirection.ltr
                       ? TextAlign.left
                       : TextAlign.right,
@@ -1843,6 +1843,20 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
                           height: 1.35,
                         ),
                       ),
+                      if (t.isEn) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          t.chapterTitle(ch),
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontFamily: AppTypography.uiFont,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: p.inkMuted,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       Divider(color: p.divider, height: 1, thickness: 0.6),
                       const SizedBox(height: 16),
@@ -2278,6 +2292,8 @@ class _ChapterPageState extends ConsumerState<_ChapterPage> {
           isMatn: isMatn,
           resources: studyResources,
           strings: strings,
+          searchQuery: widget.highlightQuery,
+          isActiveSearchMatch: isActiveMatch,
           onTapWord: (word) => _openWordLookup(
             word: word,
             resources: studyResources,

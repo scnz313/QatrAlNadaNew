@@ -412,6 +412,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                     ),
                                   ],
                                 ),
+                                if (t.isEn) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    t.chapterTitle(item.chapter),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.uiFont,
+                                      fontSize: 12,
+                                      color: p.inkMuted,
+                                    ),
+                                  ),
+                                ],
                                 if (item.snippet.isNotEmpty) ...[
                                   const SizedBox(height: 5),
                                   Directionality(

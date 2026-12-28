@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/utils/arabic_text_utils.dart';
 import '../../data/models/book_models.dart';
+import 'chapter_titles_en.dart';
 
 /// Supported interface languages. The original book text by Ibn Hishām remains
 /// authentic vowelled Arabic in both modes.
@@ -490,8 +491,8 @@ class AppStrings {
   String get editorialFixesTitle =>
       isEn ? 'Typographical corrections' : 'التصحيحات الطباعية';
   String get editorialFixesBody => isEn
-      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85), restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72), and applied 68 verified OCR typo fixes across the body text.'
-      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة)، وأُعيدت ٣ حروف مقتطعة عند حدود التقطيع (هَذَا، وَالْمَفْعُول، النَّعْت)، وصُحّح ٦٨ خطأً طباعياً محققاً في متن الكتاب وشرحه.';
+      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85), restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72), and applied 70 verified OCR typo fixes across the body text.'
+      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة)، وأُعيدت ٣ حروف مقتطعة عند حدود التقطيع (هَذَا، وَالْمَفْعُول، النَّعْت)، وصُحّح ٧٠ خطأً طباعياً محققاً في متن الكتاب وشرحه.';
 
   // Search
   String get recentSearches => isEn ? 'Recent' : 'الأخيرة';
@@ -636,7 +637,12 @@ class AppStrings {
     }
   }
 
-  // Authentic major parts
+  // Authentic chapter & major part titles
+  String chapterTitle(BookChapter chapter) {
+    if (!isEn) return chapter.title;
+    return kChapterTitlesEn[chapter.id] ?? chapter.title;
+  }
+
   String partTitle(BookPart part) {
     if (!isEn) return part.title;
     switch (part.number) {

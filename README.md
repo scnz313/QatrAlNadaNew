@@ -1,63 +1,43 @@
-# Sharḥ Qaṭr al-Nadā (شرح قطر الندى)
+# Sharḥ Qaṭr al-Nadā wa-Ball al-Ṣadā (شرح قطر الندى وبلّ الصدى)
 
-This project is a digital presentation of the classical Arabic grammar book **Sharḥ Qaṭr al-Nadā wa-Ball al-Ṣadā** by **Ibn Hishām al-Ansārī** — a foundational text for students of Arabic syntax (النحو). The app provides a clean and accessible way to explore the content, especially for learners and educators.
-
-## About the Book
-
-[Sharḥ Qaṭr al-Nadā](https://en.m.wikipedia.org/wiki/Sharh_Qatr_al-Nada) is one of the most well-known primers in Arabic grammar, widely studied in traditional Islamic and linguistic institutions. It offers concise yet deep explanations of Arabic syntax and morphology.
+An offline-first Flutter reading and study app for Imam Ibn Hishām al-Anṣārī’s classical Arabic grammar primer **Sharḥ Qaṭr al-Nadā wa-Ball al-Ṣadā** (**Version 1.1**).
 
 ## Features
 
-- Full text of *Sharḥ Qaṭr al-Nadā*
-- User-friendly navigation
-- Beautifully rendered Arabic content
-- Offline access (Flutter app-based)
-- Modular code structure for easy maintenance and enhancements
+- **Complete 90-chapter Arabic text**: Vowelled *Matn* and *Sharḥ* organized across 10 traditional parts with 70 verified OCR corrections (`docs/ocr_audit_report.md`).
+- **Full bilingual interface (AR / EN)**: Localized Arabic (RTL) and English (LTR) UI including all 10 part headings and all 90 chapter titles.
+- **Complete English study translation (AI draft)**: 1-tap `EN` toggle in the reader with borderless **Parallel EN** and **Word-by-Word** interlinear glosses across all 90 chapters (391 paragraphs, 36,739 aligned tokens). Marked `ai_draft_unreviewed` until scholar verification.
+- **Minimal monochrome reading experience**: Four high-contrast themes (Dark, Paper, Light, OLED), optical Arabic font scaling (Amiri, Scheherazade, IBM Plex Arabic, Noor Hira), *tashkīl* toggle, *Matn*-only filter, Focus/Zen mode, dimmer, reading focus ruler, and in-chapter Find (including word-by-word highlighting).
+- **Offline word lookup & glossary**: Instant tap-to-lookup dictionary backed by Wiktionary Arabic→English data via Kaikki.org (`CC BY-SA 4.0`, 3,428 entries) and a 130-term curated *Naḥw* terminology glossary.
+- **Notes v2 & Library**: Sub-paragraph highlights (even with *tashkīl* hidden), standalone chapter notes, tags, JSON/Markdown backup export & import, bookmarks, and reading progress/history.
+- **Spaced-repetition Flashcards (SM-2)**: Review *Naḥw* glossary terms and your own saved notes with persistent SM-2 scheduling stored locally in `SharedPreferences`.
 
 ## Tech Stack
 
-- **Flutter** (cross-platform mobile development)
-- **Dart** programming language
-- **Firebase** (optional backend integration)
-- JSON-based content loading
+- **Flutter 3.50** / Dart (standalone `material_ui` & `cupertino_ui`)
+- **State management**: `flutter_riverpod`
+- **Local persistence**: `shared_preferences` (100% offline, no account or cloud backend)
+- **Bundled assets**: `assets/data.json`, `assets/translations/en_pilot.json`, `assets/nahw_glossary.json`, `assets/lexicon_ar_en.json`
 
 ## Getting Started
 
-1. **Clone the repo:**
-   ```bash
-   git clone https://github.com/usmanbhat/QatrAlNadaNew.git
-   cd QatrAlNadaNew
-
-2. Install dependencies:
-
+```bash
+git clone https://github.com/scnz313/QatrAlNadaNew.git
+cd QatrAlNadaNew
 flutter pub get
-
-
-3. Run the app:
-
+flutter test
 flutter run
+```
 
+For optional Android production keystore signing, see [`docs/RELEASE_SIGNING.md`](docs/RELEASE_SIGNING.md).
 
+## Attribution & License
 
-Contributions
+- **App code**: MIT License.
+- **Offline dictionary data**: Wiktionary Arabic→English entries via Kaikki.org (`CC BY-SA 4.0`).
+- **English prose & word-by-word glosses**: AI-assisted study drafts (`ai_draft_unreviewed`); verify key rulings against a printed critical edition.
 
-Contributions are welcome! You can:
+## Authors
 
-Report issues
-
-Suggest improvements
-
-Open a pull request with changes or added features
-
-
-License
-
-This project is open-source and available under the MIT License.
-
-
----
-
-Author
-
-Usman Bhat
-Feel free to connect or contribute!
+- Original developer: **Usman Bhat**
+- Redesign & feature updates: Contributors to `scnz313/QatrAlNadaNew`

@@ -98,7 +98,7 @@ SHARH_46_55_ENTRIES: list[tuple[int, int, str, str]] = [
         46,
         1,
         'And Allah Most High says: "O mountains, echo praises with him, and the birds (wa-l-ṭayra)!" (Q. 34:10), and it has also been read anomalously as nominative ("wa-l-ṭayru"). These are examples of the singular follower. The same applies to an annexed follower bearing al-: you say "yā Zaydu al-ḥasanu al-wajhi" and "al-ḥasana al-wajhi" (O Zayd, handsome of face!). And the poet said: "O companion, O owner of the lean she-camel (al-ḍāmiru / al-ḍāmira al-ʿansi)!"',
-        'and-said|Allah|Most-High|O|mountains|echo|praises|with-him|and-the-birds-acc|and-it-was-read|anomalously|and-the-birds-nom|and-these|are-examples-of|the-singular|and-likewise|the-annexed|which|in-it|al|you-say|O|Zayd|the-handsome-nom|the-face|and-the-handsome-acc|the-face|and-said|the-poet|O|companion|O|possessor-of|the-lean|the-she-camel',
+        'and-said|Allah|Most-High|O|mountains|echo-praises|with-him|and-the-birds-acc|and-it-was-read|anomalously|and-the-birds-nom|and-these|are-examples-of|the-singular|and-likewise|the-annexed|which|in-it|al|you-say|O|Zayd|the-handsome-nom|the-face|and-the-handsome-acc|the-face|and-said|the-poet|O|companion|O|possessor-of|the-lean|the-she-camel',
     ),
     (
         46,

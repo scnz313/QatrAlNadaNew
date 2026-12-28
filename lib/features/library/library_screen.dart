@@ -237,8 +237,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 leading: AgyStatusDot(color: p.dotOrange, size: 7),
                 title: Text(
-                  ch.title,
-                  textDirection: TextDirection.rtl,
+                  t.chapterTitle(ch),
+                  textDirection: t.lang.textDirection,
                   textAlign: Directionality.of(context) == TextDirection.ltr
                       ? TextAlign.left
                       : TextAlign.right,
@@ -331,7 +331,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       if (normQ.isNotEmpty) {
         final ch = chapters[h.chapterIndex];
         final hay = ArabicTextUtils.normalizeForSearch(
-          '${ch.title} ${h.title ?? ''} ${h.text} ${h.note ?? ''} ${h.tags.map(t.noteTagLabel).join(' ')}',
+          '${ch.title} ${t.chapterTitle(ch)} ${h.title ?? ''} ${h.text} ${h.note ?? ''} ${h.tags.map(t.noteTagLabel).join(' ')}',
         );
         if (!hay.contains(normQ)) return false;
       }
@@ -514,10 +514,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          ch.title,
+                                          t.chapterTitle(ch),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          textDirection: TextDirection.rtl,
+                                          textDirection: t.lang.textDirection,
                                           textAlign:
                                               Directionality.of(context) ==
                                                       TextDirection.ltr
@@ -1051,14 +1051,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 return ListTile(
                   dense: true,
                   leading: AgyStatusDot(
-                    color: isDone ? p.dotGreen : p.dotBlue,
+                    color: isDone ? p.dotGreen : p.inkMuted,
                     size: 6.5,
                   ),
                   title: Text(
-                    ch.title,
+                    t.chapterTitle(ch),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    textDirection: TextDirection.rtl,
+                    textDirection: t.lang.textDirection,
                     textAlign: Directionality.of(context) == TextDirection.ltr
                         ? TextAlign.left
                         : TextAlign.right,

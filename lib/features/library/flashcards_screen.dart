@@ -69,6 +69,9 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   ) {
     final cards = <_StudyCard>[];
 
+    final t = AppStrings.of(
+      AppLanguage.fromCode(ref.read(readerSettingsProvider).appLanguage),
+    );
     if (source == _DeckSource.all || source == _DeckSource.notes) {
       final highlights = ref.read(highlightsProvider);
       for (final h in highlights) {
@@ -77,7 +80,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
             : h.text;
         final back = h.isStandalone
             ? (h.note ?? '')
-            : (h.hasNote ? h.note! : h.tags.join(' · '));
+            : (h.hasNote ? h.note! : h.tags.map(t.noteTagLabel).join(' · '));
         if (front.trim().isEmpty) continue;
         cards.add(
           _StudyCard(

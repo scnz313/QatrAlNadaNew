@@ -1,6 +1,6 @@
 # OCR & Source-Text Audit Report (`assets/data.json`)
 
-> **Status (v4.0.0):** **68 verified typos** listed in `tool/apply_ocr_fixes.py` (26 in v3.8.0 + 32 in v3.9.0 + 10 in v4.0.0) have been applied idempotently to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (**391/391 paragraphs, 36,740 verified 1:1 tokens across all 90 chapters**).
+> **Status (v1.1):** **70 verified typos** listed in `tool/apply_ocr_fixes.py` (26 + 32 + 10 + 2 verified in v1.1) have been applied idempotently to `assets/data.json` and rebuilt into `assets/translations/en_pilot.json` (**391/391 paragraphs, 36,739 verified 1:1 tokens across all 90 chapters**).
 > The automated commentary candidates in Section 3 remain **review-only** — verify against a printed critical edition before changing anything further.
 
 ## 1. Applied Source Fixes & Display-Time Corrections

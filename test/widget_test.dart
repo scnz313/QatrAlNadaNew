@@ -209,11 +209,11 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    // Verify English Home chrome (LTR) with authentic Arabic titles preserved
+    // Verify English Home chrome (LTR) with English chapter titles
     expect(find.text('All Parts'), findsOneWidget);
     expect(find.text('Search Matn or Sharh...'), findsOneWidget);
     expect(find.text('Continue reading'), findsOneWidget);
-    expect(find.text('علامات الاسم'), findsWidgets);
+    expect(find.text('Signs of the Noun'), findsWidgets);
 
     // Verify English Switcher sheet
     await tester.tap(find.text('All Parts'));
@@ -222,9 +222,10 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
-    // Verify English Reader chrome while Matn stays RTL
-    await tester.tap(find.text('علامات الاسم').first);
+    // Verify English Reader chrome while authentic Arabic title & Matn stay RTL
+    await tester.tap(find.text('Signs of the Noun').first);
     await tester.pumpAndSettle();
+    expect(find.text('علامات الاسم'), findsOneWidget);
     expect(find.text('Matn'), findsOneWidget);
     expect(find.text('Sharh'), findsOneWidget);
   });
@@ -531,12 +532,15 @@ void main() {
       expect(hit3.glossaryTerm, isNotNull);
       expect(hit3.glossaryTerm!.english, contains('Covert'));
 
-      // Verify v3.9.0 & v4.0.0 OCR corrections are present
+      // Verify verified OCR corrections across batches (including v1.1 Q. 34:10 & Ch. 90)
       expect(chapters[88].paragraphs[1], contains('وإن شَجَرَة'));
       expect(chapters[88].paragraphs[1], isNot(contains('ووإن')));
       expect(chapters[9].paragraphs[1], isNot(contains('لَيْسَ لَيْسَ')));
       expect(chapters[12].paragraphs[2], isNot(contains('الزول')));
       expect(chapters[17].paragraphs[18], contains('الطلبيتين'));
+      expect(
+          chapters[46].paragraphs[1], contains('يَا جِبَالُ أَوِّبِي مَعَهُ'));
+      expect(chapters[46].paragraphs[1], isNot(contains('يَا جبان')));
       expect(chapters[46].paragraphs[4], contains('وَقَالَ الْمبرد'));
       expect(chapters[69].paragraphs[1], contains('الأفضلون'));
       expect(chapters[71].paragraphs[7], contains('سيبويه'));
@@ -544,6 +548,17 @@ void main() {
       expect(chapters[74].paragraphs[10], contains('الهمزة'));
       expect(chapters[86].paragraphs[0], contains('وتأثير الثَّالِث'));
       expect(chapters[87].paragraphs[1], contains('الشاعر'));
+      expect(chapters[89].paragraphs[2], contains('فهمزاته همزات قطع'));
+      expect(chapters[89].paragraphs[2], isNot(contains('همزاته همزاته')));
+
+      // Verify all 90 chapter titles have distinct English translations
+      final enStrings = AppStrings.of(AppLanguage.en);
+      for (final ch in chapters) {
+        final enTitle = enStrings.chapterTitle(ch);
+        expect(enTitle, isNotEmpty, reason: 'Empty EN title for ch ${ch.id}');
+        expect(enTitle, isNot(equals(ch.title)),
+            reason: 'Missing EN title for ch ${ch.id}');
+      }
 
       // Verify ALL 90 chapters / 391 paragraphs align verbatim 1:1 with canonical tokens
       var verifiedParagraphs = 0;
@@ -566,7 +581,44 @@ void main() {
         }
       }
       expect(verifiedParagraphs, equals(391));
-      expect(verifiedWords, equals(36740));
+      expect(verifiedWords, equals(36739));
+    });
+
+    testWidgets(
+        'WordByWordInterlinearView highlights single-word and multi-word search queries',
+        (tester) async {
+      final resources =
+          await tester.runAsync(() => StudyResourcesRepository().load());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark().copyWith(extensions: const [AgyPalette.dark]),
+          home: Scaffold(
+            body: WordByWordInterlinearView(
+              pairs: const [
+                ('تطلق', 'is-applied'),
+                ('الْكَلِمَةُ', 'the-word'),
+                ('فِي', 'in'),
+                ('اللُّغَةِ', 'the-language'),
+              ],
+              fontFamily: 'Amiri',
+              fontSize: 20,
+              showTashkeel: true,
+              isMatn: false,
+              resources: resources!,
+              strings: AppStrings.of(AppLanguage.en),
+              searchQuery: 'الكلمة في',
+              isActiveSearchMatch: true,
+              onTapWord: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final mats = tester.widgetList<Material>(find.byType(Material)).toList();
+      final highlighted =
+          mats.where((m) => m.color == AgyPalette.dark.searchMatchBg).toList();
+      expect(highlighted.length, equals(2));
     });
 
     testWidgets(

@@ -769,6 +769,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('انقر البطاقة لإظهار الجواب'), findsWidgets);
       expect(find.textContaining('٢ / '), findsOneWidget);
+      expect(find.textContaining('١١٧ مستحقة'), findsOneWidget);
+
+      // Grading Again re-queues the card and keeps it counted as due
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إعادة'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('٢ / '), findsOneWidget);
+      expect(find.textContaining('١١٧ مستحقة'), findsOneWidget);
 
       final saved = await tester.runAsync(
         () => LocalStorageService().loadFlashcardReviews(),

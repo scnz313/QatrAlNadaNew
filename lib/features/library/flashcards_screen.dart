@@ -372,9 +372,10 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                   }
 
                   final now = DateTime.now();
-                  final dueCount = allCards
-                      .where((c) => reviews[c.id]?.isDue(now) ?? true)
-                      .length;
+                  final dueCount = allCards.where((c) {
+                    final st = reviews[c.id];
+                    return st == null || st.isDue(now) || st.intervalDays == 0;
+                  }).length;
                   final masteredCount = allCards
                       .where((c) => reviews[c.id]?.isMastered ?? false)
                       .length;

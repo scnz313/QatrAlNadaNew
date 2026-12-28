@@ -747,7 +747,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     child: _menuRow(
                       p,
                       Icons.translate_rounded,
-                      isEnActive ? t.hideTranslationShort : t.englishParallel,
+                      isEnActive ? t.hideEnglishShort : t.englishParallel,
                       color: isEnActive ? p.ink : p.inkMuted,
                     ),
                   ),

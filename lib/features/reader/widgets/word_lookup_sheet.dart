@@ -99,7 +99,7 @@ class _WordLookupSheet extends ConsumerWidget {
                     ),
                     if (result.matchedViaStem && result.matchedKey.isNotEmpty)
                       Text(
-                        '${t.lemmaLabel}: ${result.matchedKey}',
+                        '${t.lemmaLabel}: ${term != null ? ArabicTextUtils.stripTashkeel(term.arabic) : (entries.isNotEmpty && entries.first.vocalized.isNotEmpty ? ArabicTextUtils.stripTashkeel(entries.first.vocalized) : result.matchedKey)}',
                         style: TextStyle(
                           fontFamily: AppTypography.uiFont,
                           fontSize: 11.5,

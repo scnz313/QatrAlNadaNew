@@ -254,7 +254,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         grouped.putIfAbsent(part, () => []).add(ch);
                       }
                       final partEntries = grouped.entries.toList();
-                      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+                      final bottomInset =
+                          MediaQuery.viewPaddingOf(context).bottom;
 
                       return Scrollbar(
                         child: ListView(
@@ -340,7 +341,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                 .contains(ch.index)
                                             ? p.dotGreen
                                             : (ch.index == lastIdx && hasResume)
-                                                ? p.dotBlue
+                                                ? p.inkMuted
                                                 : null,
                                     isMuted: progress.completedChapters
                                         .contains(ch.index),
@@ -431,7 +432,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       icon: Icons.bookmark_outline_rounded,
                       tooltip: s.libraryAndBookmarks,
                       size: 48,
-                      badgeCount: bookmarks.isNotEmpty ? bookmarks.length : null,
+                      badgeCount:
+                          bookmarks.isNotEmpty ? bookmarks.length : null,
                       onPressed: () => widget.onOpenLibraryTab(0),
                     ),
                   ],

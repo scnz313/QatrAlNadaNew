@@ -273,14 +273,18 @@ class AgySectionLabel extends StatelessWidget {
           if (trailing != null)
             onTrailingTap != null
                 ? GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onTrailingTap,
-                    child: Text(
-                      trailing!,
-                      style: TextStyle(
-                        fontFamily: AppTypography.uiFont,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: p.accent,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        trailing!,
+                        style: TextStyle(
+                          fontFamily: AppTypography.uiFont,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: p.accent,
+                        ),
                       ),
                     ),
                   )

@@ -366,6 +366,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
               suffixIcon: _notesQuery.isNotEmpty
                   ? IconButton(
+                      tooltip: t.clear,
                       icon: Icon(
                         Icons.close_rounded,
                         size: 16,
@@ -470,7 +471,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ? AgyEmptyState(
                   icon: Icons.filter_list_off_rounded,
                   title: t.noResultsTitle,
-                  message: t.noMatchingChaptersBody,
+                  message: t.noMatchingNotesBody,
                   actionLabel: hasActiveFilter ? t.clear : null,
                   onAction: hasActiveFilter
                       ? () {

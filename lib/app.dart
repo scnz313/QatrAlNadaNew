@@ -57,6 +57,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   int _selectedSplitChapter = 0;
+  bool _splitWasWide = false;
   String? _splitHighlightQuery;
   String? _splitTargetHighlightId;
   int? _splitTargetParagraphIndex;
@@ -203,6 +204,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 840;
+        if (isWide && !_splitWasWide) {
+          _selectedSplitChapter =
+              ref.read(readingProgressProvider).lastChapterIndex;
+        }
+        _splitWasWide = isWide;
 
         final home = HomeScreen(
           activeChapterIndex: isWide ? _selectedSplitChapter : null,

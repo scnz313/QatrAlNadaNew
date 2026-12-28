@@ -366,6 +366,7 @@ class AppStrings {
   String get wordByWordShort => isEn ? 'Word by word' : 'كلمة بكلمة';
   String get aiDraftShort => isEn ? 'AI draft' : 'مسودة آلية';
   String get hideTranslationShort => isEn ? 'Hide' : 'إخفاء';
+  String get hideEnglishShort => isEn ? 'Hide English' : 'إخفاء الإنجليزية';
   String get showFullTranslation =>
       isEn ? 'Show full translation' : 'عرض الترجمة الكاملة';
   String get hideFullTranslation =>
@@ -373,6 +374,9 @@ class AppStrings {
   String get pilotShortNotice => isEn
       ? 'All 90 chapters translated (AI draft) · tap any word for dictionary.'
       : 'جميع الفصول الـ ٩٠ مترجمة (مسودة آلية) · انقر أي كلمة للمعجم.';
+  String get noMatchingNotesBody => isEn
+      ? 'No highlights or notes match this filter. Clear filters to view all saved entries.'
+      : 'لا توجد حواشٍ أو تظليلات ضمن التصفية الحالية. امسح التصفية لعرض جميع المحفوظات.';
   String get dictionaryTitle =>
       isEn ? 'Word & Grammar Lookup' : 'المعجم والمصطلح';
   String get grammarTermBadge => isEn ? 'Grammar term' : 'مصطلح نحوي';
@@ -386,8 +390,8 @@ class AppStrings {
       isEn ? 'Copied word report to clipboard' : 'تم نسخ ملاحظة التصحيح';
   String get highlightWordAction => isEn ? 'Highlight word' : 'تظليل الكلمة';
   String get attributionLexicon => isEn
-      ? 'Offline glossary & dictionary entries include Wiktionary Arabic→English data via Kaikki.org (CC BY-SA 4.0) and an in-house classical Nahw terminology glossary. Pilot English sentences and word-by-word glosses are AI-assisted study drafts.'
-      : 'يعتمد المعجم المحلي على بيانات Wiktionary العربية-الإنجليزية عبر Kaikki.org (CC BY-SA 4.0) إلى جانب معجم مصطلحات نحوية مُعدّ للكتاب. الجمل والترجمة الحرفية التجريبية مسودات دراسية آلية غير محقّقة.';
+      ? 'Offline glossary & dictionary entries include Wiktionary Arabic→English data via Kaikki.org \u2066(CC\u00A0BY\u2011SA\u00A04.0)\u2069 and an in-house classical Nahw terminology glossary. English sentences and word-by-word glosses are AI-assisted study drafts.'
+      : 'يعتمد المعجم المحلي على بيانات Wiktionary العربية-الإنجليزية عبر Kaikki.org \u2066(CC\u00A0BY\u2011SA\u00A04.0)\u2069 إلى جانب معجم مصطلحات نحوية مُعدّ للكتاب. الجمل والترجمة الحرفية مسودات دراسية آلية غير محقّقة.';
 
   // Flashcards / Study Review (SM-2)
   String get studyFlashcards => isEn ? 'Flashcards' : 'المراجعة بالبطاقات';
@@ -481,13 +485,13 @@ class AppStrings {
   String get editorialMatnTitle =>
       isEn ? 'Matn & Sharh separation' : 'تمييز المتن والشرح';
   String get editorialMatnBody => isEn
-      ? 'Verified opening passages from the concise Matn (Qatr al-Nada) are visually distinguished with a quiet side rule from the commentary (Sharh).'
-      : 'يُميّز «المتن» (أصل قطر الندى) بشريط جانبي هادئ وفصل عن «الشرح» فقط في المواضع المتحقق كونها من ألفاظ المتن.';
+      ? 'Verified opening passages from the concise Matn (Qatr al-Nada) are set in a quiet open-canvas frame distinct from the commentary (Sharh).'
+      : 'يُميّز «المتن» (أصل قطر الندى) بإطار هادئ واضح يفصله عن «الشرح» فقط في المواضع المتحقق كونها من ألفاظ المتن.';
   String get editorialFixesTitle =>
       isEn ? 'Typographical corrections' : 'التصحيحات الطباعية';
   String get editorialFixesBody => isEn
-      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85), restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72), and applied 68 verified OCR typo fixes across the body text (tracked in tool/apply_ocr_fixes.py).'
-      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة)، وأُعيدت ٣ حروف مقتطعة عند حدود التقطيع (هَذَا، وَالْمَفْعُول، النَّعْت)، وصُحّح ٦٨ خطأً طباعياً محققاً في متن الكتاب وشرحه (موثّقة في tool/apply_ocr_fixes.py).';
+      ? 'Corrected 5 OCR typos in digital index headings (IDs 12, 26, 58, 62, 85), restored 3 leading letters truncated at file-split boundaries (IDs 47, 52, 72), and applied 68 verified OCR typo fixes across the body text.'
+      : 'صُحّحت ٥ أخطاء إملائية في عناوين الفهرس الرقمي (الأساء، الاشارة، المسثنى، المجروف، العلة السابعة)، وأُعيدت ٣ حروف مقتطعة عند حدود التقطيع (هَذَا، وَالْمَفْعُول، النَّعْت)، وصُحّح ٦٨ خطأً طباعياً محققاً في متن الكتاب وشرحه.';
 
   // Search
   String get recentSearches => isEn ? 'Recent' : 'الأخيرة';
